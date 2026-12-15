@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>De Além-Mar — Gestão de Cancelamentos e Descontos</title>
+  <title>De Além-Mar — Gestão de Cancelamentos, Descontos e Premiação</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -40,7 +41,6 @@
       line-height: 1.45;
     }
 
-    /* HEADER DE ALÉM-MAR */
     .topbar {
       background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
       color: #fff;
@@ -52,7 +52,7 @@
     }
 
     .topbar-inner {
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 0 auto;
       padding: 14px 20px;
       display: flex;
@@ -62,11 +62,7 @@
       gap: 14px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .brand { display: flex; align-items: center; gap: 14px; }
 
     .brand-emblem {
       width: 46px;
@@ -80,36 +76,30 @@
       font-weight: 700;
       font-size: 18px;
       color: var(--gold);
-      letter-spacing: 0.5px;
     }
 
     .brand-title {
       font-family: 'Cormorant Garamond', serif;
       font-size: 24px;
       font-weight: 700;
-      letter-spacing: 0.4px;
       line-height: 1.05;
     }
 
     .brand-sub {
       font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 1.6px;
+      letter-spacing: 1.5px;
       color: #E7D49B;
       font-style: italic;
     }
 
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 
     .nav-tab {
       background: rgba(255, 255, 255, 0.08);
       color: #E8EEF5;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
@@ -117,10 +107,7 @@
       transition: all 0.15s ease;
     }
 
-    .nav-tab:hover {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
+    .nav-tab:hover { background: rgba(255, 255, 255, 0.16); }
     .nav-tab.active {
       background: var(--gold);
       color: var(--navy-dark);
@@ -139,26 +126,14 @@
       cursor: pointer;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #F59E0B;
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; }
     .dot.ok { background: #34D399; }
     .dot.err { background: #F87171; }
 
-    /* CONTAINER */
-    .container {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px; }
     .view { display: none; }
     .view.active { display: block; }
 
-    /* CARDS E SEÇÕES */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -186,12 +161,8 @@
       color: var(--navy);
     }
 
-    .card-subtitle {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .card-subtitle { font-size: 12px; color: var(--muted); }
 
-    /* CAMPOS COMPACTOS (AGRUPADOS PARA EVITAR ERROS) */
     .grid-form {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -199,19 +170,9 @@
       align-items: end;
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .field.span-2 {
-      grid-column: span 2;
-    }
-
-    @media (max-width: 640px) {
-      .field.span-2 { grid-column: span 1; }
-    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.span-2 { grid-column: span 2; }
+    @media (max-width: 640px) { .field.span-2 { grid-column: span 1; } }
 
     label {
       font-size: 11px;
@@ -230,7 +191,6 @@
       font-size: 13px;
       color: var(--text);
       background: #FFF;
-      transition: border-color 0.15s ease;
     }
 
     input:focus, select:focus, textarea:focus {
@@ -239,13 +199,8 @@
       box-shadow: 0 0 0 3px rgba(22, 46, 77, 0.1);
     }
 
-    input[readonly] {
-      background: #F4F6F9;
-      color: var(--muted);
-      font-weight: 600;
-    }
+    input[readonly] { background: #F4F6F9; color: var(--muted); font-weight: 600; }
 
-    /* BOTÕES */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -260,30 +215,13 @@
       transition: all 0.15s ease;
     }
 
-    .btn-primary {
-      background: var(--navy);
-      color: #fff;
-    }
+    .btn-primary { background: var(--navy); color: #fff; }
     .btn-primary:hover { background: var(--navy-dark); }
-
-    .btn-gold {
-      background: var(--gold);
-      color: var(--navy-dark);
-    }
+    .btn-gold { background: var(--gold); color: var(--navy-dark); }
     .btn-gold:hover { filter: brightness(0.95); }
-
-    .btn-outline {
-      background: #fff;
-      color: var(--navy);
-      border-color: #CBD2DC;
-    }
+    .btn-outline { background: #fff; color: var(--navy); border-color: #CBD2DC; }
     .btn-outline:hover { background: var(--navy-soft); }
-
-    .btn-success {
-      background: var(--success);
-      color: #fff;
-    }
-
+    .btn-success { background: var(--success); color: #fff; }
     .btn-danger {
       background: var(--danger-bg);
       color: var(--danger);
@@ -291,11 +229,7 @@
       padding: 5px 9px;
       font-size: 12px;
     }
-
-    .btn-sm {
-      padding: 5px 10px;
-      font-size: 12px;
-    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
 
     .segmented {
       display: inline-flex;
@@ -316,12 +250,8 @@
       cursor: pointer;
     }
 
-    .seg-btn.active {
-      background: var(--navy);
-      color: #fff;
-    }
+    .seg-btn.active { background: var(--navy); color: #fff; }
 
-    /* DROPZONE 3LM */
     .dropzone {
       border: 2px dashed #9FB3C8;
       background: #F8FAFC;
@@ -332,28 +262,16 @@
       cursor: pointer;
     }
 
-    .dropzone.dragover {
-      border-color: var(--gold);
-      background: var(--gold-light);
-    }
+    .dropzone.dragover { border-color: var(--gold); background: var(--gold-light); }
+    .dropzone strong { color: var(--navy); font-size: 14px; }
 
-    .dropzone strong {
-      color: var(--navy);
-      font-size: 14px;
-    }
-
-    /* TABELAS */
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 10px;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 
     th {
       background: var(--navy);
@@ -365,24 +283,10 @@
       border-right: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    td {
-      padding: 8px 10px;
-      border-bottom: 1px solid #ECE8E0;
-      vertical-align: middle;
-    }
-
-    tr:nth-child(even) td {
-      background: #FCFBF8;
-    }
-
-    tr.row-missing td {
-      background: var(--warn-bg);
-    }
-
-    tr.row-matched td {
-      background: #F4FBF7;
-    }
-
+    td { padding: 8px 10px; border-bottom: 1px solid #ECE8E0; vertical-align: middle; }
+    tr:nth-child(even) td { background: #FCFBF8; }
+    tr.row-missing td { background: var(--warn-bg); }
+    tr.row-matched td { background: #F4FBF7; }
     tr.total-row td {
       background: var(--navy-soft);
       font-weight: 700;
@@ -402,8 +306,8 @@
     .badge-warn { background: var(--warn-bg); color: var(--warn); }
     .badge-err { background: var(--danger-bg); color: var(--danger); }
     .badge-info { background: var(--navy-soft); color: var(--navy); }
+    .badge-gold { background: var(--gold-light); color: #7A5B0E; border: 1px solid #E5C878; }
 
-    /* KPIs & CHARTS */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -441,7 +345,6 @@
       padding: 14px;
     }
 
-    /* RELATÓRIO IMPRIMÍVEL */
     .report-sheet {
       background: #fff;
       border: 1px solid var(--border);
@@ -507,7 +410,12 @@
       body { background: #fff; }
       .container { padding: 0; max-width: 100%; }
       .card, .report-sheet { border: none; box-shadow: none; padding: 0; }
-      th { background: #162E4D !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      th {
+        background: #162E4D !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
     }
   </style>
 </head>
@@ -519,7 +427,7 @@
         <div class="brand-emblem">AM</div>
         <div>
           <div class="brand-title">DE ALÉM-MAR</div>
-          <div class="brand-sub">Confeitaria Portuguesa • Auditoria &amp; Relatórios</div>
+          <div class="brand-sub">Confeitaria Portuguesa • Auditoria &amp; Premiação</div>
         </div>
       </div>
 
@@ -527,19 +435,20 @@
         <button class="nav-tab active" data-view="lancamento">Lançamento &amp; 3LM</button>
         <button class="nav-tab" data-view="relatorio">Relatório Semanal</button>
         <button class="nav-tab" data-view="comparativo">Evolução &amp; Comparativos</button>
+        <button class="nav-tab" data-view="premiacao">Premiação Trimestral</button>
         <button class="nav-tab" data-view="base">Base &amp; Auditoria</button>
       </nav>
 
       <div class="sync-pill" id="syncPill" title="Clique para configurar a URL do Google Apps Script ou sincronizar">
         <span class="dot" id="syncDot"></span>
-        <span id="syncText">Modo Local (Configurar URL)</span>
+        <span id="syncText">Local (Configurar URL)</span>
       </div>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- ==================== ABA 1: LANÇAMENTO & IMPORTADOR 3LM ==================== -->
+    <!-- ==================== ABA 1: LANÇAMENTO & IMPORTADOR ==================== -->
     <section id="view-lancamento" class="view active">
       <div class="card">
         <div class="card-header">
@@ -553,7 +462,6 @@
           </div>
         </div>
 
-        <!-- FORMULÁRIO CANCELAMENTOS -->
         <form id="formCancelamento" class="grid-form" onsubmit="submitCancelamento(event)">
           <div class="field">
             <label for="c_loja">Loja</label>
@@ -611,7 +519,6 @@
           </div>
         </form>
 
-        <!-- FORMULÁRIO DESCONTOS -->
         <form id="formDesconto" class="grid-form" style="display:none;" onsubmit="submitDesconto(event)">
           <div class="field">
             <label for="d_loja">Loja</label>
@@ -663,30 +570,30 @@
         </form>
       </div>
 
-      <!-- IMPORTADOR & CRUZAMENTO COM RELATÓRIO 3LM -->
+      <!-- IMPORTADOR 3LM + PLANILHAS ANTIGAS (.XLSX / .CSV / .PDF) -->
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Importador &amp; Cruzamento com Relatório 3LM</div>
+            <div class="card-title">Importador 3LM &amp; Histórico de Planilhas (.XLSX / .CSV / .PDF)</div>
             <div class="card-subtitle">
-              Lê PDFs do 3LM (Cancelamentos ou Descontos Analíticos), soma <strong>100000 TAXA DE SERVICO</strong> ao Vlr. Venda, sugere o tipo de desconto pelo percentual/complemento e cruza com as comandas já lançadas.
+              Importe relatórios do 3LM com cruzamento anti-duplicidade ou carregue suas planilhas antigas (<em>RV, PSB, BARRA, SDB</em>) para reaproveitar o histórico.
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <select id="importTipoForcado" style="width:auto;">
-              <option value="auto">Detectar Tipo Automaticamente</option>
-              <option value="cancelamento">Forçar: Relatório de Cancelamentos</option>
-              <option value="desconto">Forçar: Relatório de Descontos (Backup)</option>
+              <option value="auto">Detectar Tipo / Planilha Automaticamente</option>
+              <option value="cancelamento">Forçar: Cancelamentos</option>
+              <option value="desconto">Forçar: Descontos</option>
             </select>
             <button class="btn btn-outline btn-sm" onclick="clearImportPreview()">Limpar Grade</button>
           </div>
         </div>
 
-        <div class="dropzone" id="dropzone3lm" onclick="document.getElementById('pdf3lmInput').click()">
-          <input type="file" id="pdf3lmInput" accept=".pdf,.txt,.csv" style="display:none;" onchange="handleFileUpload(event)" />
-          <strong>Clique aqui ou arraste o PDF exportado do 3LM</strong>
+        <div class="dropzone" id="dropzone3lm" onclick="document.getElementById('fileImportInput').click()">
+          <input type="file" id="fileImportInput" accept=".pdf,.xlsx,.xls,.csv,.txt" style="display:none;" onchange="handleFileUpload(event)" />
+          <strong>Clique aqui ou arraste um PDF do 3LM ou sua planilha Excel (.xlsx / .csv)</strong>
           <div class="card-subtitle" style="margin-top:4px;">
-            Suporta <em>Relatório de Acessos/Cancelamentos</em> e <em>Relatório de Descontos Analíticos (Backup)</em>
+            Reaproveita automaticamente as abas <em>RV, BARRA, SDB e PSB</em> das suas planilhas de Cancelamentos e Descontos
           </div>
         </div>
 
@@ -694,17 +601,15 @@
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
             <div id="importSummaryBadges" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-outline btn-sm" onclick="selectMissingOnly(true)">Marcar Só Faltantes</button>
+              <button class="btn btn-outline btn-sm" onclick="selectMissingOnly(true)">Marcar Só Novos / Faltantes</button>
               <button class="btn btn-outline btn-sm" onclick="selectMissingOnly(false)">Marcar Todos</button>
               <button class="btn btn-success btn-sm" onclick="confirmImportSelected()">Importar Selecionados para a Base</button>
             </div>
           </div>
-
           <div class="table-wrap" id="importTableContainer"></div>
         </div>
       </div>
 
-      <!-- LANÇAMENTOS RECENTES -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -830,20 +735,67 @@
       </div>
     </section>
 
-    <!-- ==================== ABA 4: BASE & AUDITORIA ==================== -->
+    <!-- ==================== ABA 4: PREMIAÇÃO TRIMESTRAL ==================== -->
+    <section id="view-premiacao" class="view">
+      <div class="card no-print">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Programa de Pontuação &amp; Premiação Trimestral</div>
+            <div class="card-subtitle">Avaliação a cada 3 meses por loja com base em assinatura da gerência, identificação correta e controle de ocorrências</div>
+          </div>
+          <button class="btn btn-gold" onclick="window.print()">Imprimir / Gerar PDF do Ranking</button>
+        </div>
+
+        <div class="grid-form">
+          <div class="field">
+            <label for="prem_ano">Ano</label>
+            <select id="prem_ano" onchange="renderQuarterlyScoreboard()">
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prem_tri">Trimestre (3 Meses)</label>
+            <select id="prem_tri" onchange="renderQuarterlyScoreboard()">
+              <option value="T1">1º Trimestre (Jan – Mar)</option>
+              <option value="T2">2º Trimestre (Abr – Jun)</option>
+              <option value="T3">3º Trimestre (Jul – Set)</option>
+              <option value="T4" selected>4º Trimestre (Out – Dez)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="w_assinatura">Peso: Assinatura Gerência (pts)</label>
+            <input type="number" id="w_assinatura" value="40" min="0" max="100" onchange="renderQuarterlyScoreboard()" />
+          </div>
+          <div class="field">
+            <label for="w_identificacao">Peso: Identificação Correta (pts)</label>
+            <input type="number" id="w_identificacao" value="35" min="0" max="100" onchange="renderQuarterlyScoreboard()" />
+          </div>
+          <div class="field">
+            <label for="w_conformidade">Peso: Conformidade / Sem Falhas (pts)</label>
+            <input type="number" id="w_conformidade" value="25" min="0" max="100" onchange="renderQuarterlyScoreboard()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="report-sheet" id="quarterlyScoreboardContent"></div>
+    </section>
+
+    <!-- ==================== ABA 5: BASE & AUDITORIA ==================== -->
     <section id="view-base" class="view">
       <div class="card">
         <div class="card-header">
           <div>
             <div class="card-title">Base de Dados &amp; Auditoria</div>
-            <div class="card-subtitle">Filtre pendências de assinatura, erros de identificação ou exporte para CSV</div>
+            <div class="card-subtitle">Filtre pendências de assinatura, erros de identificação, exporte em CSV ou gere PDF de auditoria</div>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
             <button class="btn btn-outline btn-sm" onclick="exportCurrentBaseCSV()">Exportar CSV</button>
+            <button class="btn btn-gold btn-sm" onclick="printAuditPDF()">Extrair em PDF</button>
           </div>
         </div>
 
-        <div class="grid-form" style="margin-bottom:14px;">
+        <div class="grid-form no-print" style="margin-bottom:14px;">
           <div class="field">
             <label for="aud_dataset">Tabela</label>
             <select id="aud_dataset" onchange="renderAuditTable()">
@@ -875,6 +827,11 @@
           </div>
         </div>
 
+        <div id="auditPrintHeader" style="display:none; margin-bottom:12px; border-bottom:2px solid var(--navy); padding-bottom:8px;">
+          <h2 style="font-family:'Cormorant Garamond',serif; color:var(--navy);">DE ALÉM-MAR — RELATÓRIO DE AUDITORIA</h2>
+          <div id="auditPrintMeta" class="card-subtitle"></div>
+        </div>
+
         <div class="table-wrap" id="auditTableContainer"></div>
       </div>
     </section>
@@ -889,7 +846,7 @@
         <button class="btn btn-outline btn-sm" onclick="closeConfigModal()">Fechar</button>
       </div>
       <p class="card-subtitle" style="margin-bottom:12px;">
-        Cole a URL do Web App publicado no Google Apps Script para sincronizar lançamentos em tempo real com a planilha. Se deixar vazio, o sistema funciona localmente no navegador.
+        Cole a URL do Web App publicado no Google Apps Script para sincronizar lançamentos em tempo real com a planilha.
       </p>
       <div class="field" style="margin-bottom:14px;">
         <label for="apiUrlInput">URL do Aplicativo Web (Apps Script)</label>
@@ -917,45 +874,44 @@
       'TREINAMENTO ATENDENTE'
     ];
 
-    // Guia oficial de Descontos (Percentual/Valor de referência + Tipo)
     const TIPOS_DESCONTO = [
-      { nome: 'BLACK FRIDAY', pct: 50, fixedVoucher: null },
-      { nome: 'CLIENTE ESTRELA 10%', pct: 10, fixedVoucher: null },
-      { nome: 'CLIENTE ESTRELA 20%', pct: 20, fixedVoucher: null },
-      { nome: 'CLIENTE ESTRELA 30%', pct: 30, fixedVoucher: null },
-      { nome: 'CLIENTE ESTRELA 40%', pct: 40, fixedVoucher: null },
-      { nome: 'CLIENTE ESTRELA 50%', pct: 50, fixedVoucher: null },
-      { nome: 'CORTESIA (OUTROS)', pct: 99, fixedVoucher: null },
-      { nome: 'CORTESIA ANIVERSÁRIO', pct: 99, fixedVoucher: null },
-      { nome: 'DEGUSTAÇÃO (99%)', pct: 99, fixedVoucher: null },
-      { nome: 'DRINK', pct: 99, fixedVoucher: null },
-      { nome: 'FUNCIONÁRIO', pct: 20, fixedVoucher: null },
-      { nome: 'IRMÃO DE JAMIL', pct: 20, fixedVoucher: null },
-      { nome: 'JAMIL (99%)', pct: 99, fixedVoucher: null },
-      { nome: 'LOJISTA', pct: 10, fixedVoucher: null },
-      { nome: 'MARKETING (PULSE)', pct: 99, fixedVoucher: null },
-      { nome: 'MKT - AMIGAS DA VITÓRIA', pct: 10, fixedVoucher: null },
-      { nome: 'MKT - BRINDE TESTE', pct: 99, fixedVoucher: null },
-      { nome: 'MKT - FOTOS CARDÁPIO', pct: 99, fixedVoucher: null },
-      { nome: 'MKT - INFLUENCER MARINA', pct: 99, fixedVoucher: null },
-      { nome: 'MKT - VEM CONHECER', pct: 99, fixedVoucher: null },
-      { nome: 'MKT (BAHIA CAST)', pct: 99, fixedVoucher: null },
-      { nome: 'MKT (BOA NOVA)', pct: 99, fixedVoucher: null },
-      { nome: 'MKT (GINO LARRY)', pct: 99, fixedVoucher: null },
-      { nome: 'NÃO IDENTIFICADO', pct: null, fixedVoucher: null },
-      { nome: 'SALVADOR DICAS', pct: 99, fixedVoucher: null },
-      { nome: 'SEVEN', pct: 20, fixedVoucher: null },
-      { nome: 'SÓCIO ALBERT', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIO MÃE DE MÁRCIO', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIO MÁRCIO', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIO MARIA CLARA CARDOSO', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIO MARIA FERNANDA CARDOSO', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIO MELINA VALENTE', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIO NATALIA', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIO PEDRO', pct: 50, fixedVoucher: null },
-      { nome: 'SÓCIOS', pct: 50, fixedVoucher: null },
-      { nome: 'TESTE DE SISTEMA', pct: 99, fixedVoucher: null },
-      { nome: 'VOUCHER (R$100,00)', pct: null, fixedVoucher: 100 }
+      { nome: 'BLACK FRIDAY', pct: 50 },
+      { nome: 'CLIENTE ESTRELA 10%', pct: 10 },
+      { nome: 'CLIENTE ESTRELA 20%', pct: 20 },
+      { nome: 'CLIENTE ESTRELA 30%', pct: 30 },
+      { nome: 'CLIENTE ESTRELA 40%', pct: 40 },
+      { nome: 'CLIENTE ESTRELA 50%', pct: 50 },
+      { nome: 'CORTESIA (OUTROS)', pct: 99 },
+      { nome: 'CORTESIA ANIVERSÁRIO', pct: 99 },
+      { nome: 'DEGUSTAÇÃO (99%)', pct: 99 },
+      { nome: 'DRINK', pct: 99 },
+      { nome: 'FUNCIONÁRIO', pct: 20 },
+      { nome: 'IRMÃO DE JAMIL', pct: 20 },
+      { nome: 'JAMIL (99%)', pct: 99 },
+      { nome: 'LOJISTA', pct: 10 },
+      { nome: 'MARKETING (PULSE)', pct: 99 },
+      { nome: 'MKT - AMIGAS DA VITÓRIA', pct: 10 },
+      { nome: 'MKT - BRINDE TESTE', pct: 99 },
+      { nome: 'MKT - FOTOS CARDÁPIO', pct: 99 },
+      { nome: 'MKT - INFLUENCER MARINA', pct: 99 },
+      { nome: 'MKT - VEM CONHECER', pct: 99 },
+      { nome: 'MKT (BAHIA CAST)', pct: 99 },
+      { nome: 'MKT (BOA NOVA)', pct: 99 },
+      { nome: 'MKT (GINO LARRY)', pct: 99 },
+      { nome: 'NÃO IDENTIFICADO', pct: null },
+      { nome: 'SALVADOR DICAS', pct: 99 },
+      { nome: 'SEVEN', pct: 20 },
+      { nome: 'SÓCIO ALBERT', pct: 50 },
+      { nome: 'SÓCIO MÃE DE MÁRCIO', pct: 50 },
+      { nome: 'SÓCIO MÁRCIO', pct: 50 },
+      { nome: 'SÓCIO MARIA CLARA CARDOSO', pct: 50 },
+      { nome: 'SÓCIO MARIA FERNANDA CARDOSO', pct: 50 },
+      { nome: 'SÓCIO MELINA VALENTE', pct: 50 },
+      { nome: 'SÓCIO NATALIA', pct: 50 },
+      { nome: 'SÓCIO PEDRO', pct: 50 },
+      { nome: 'SÓCIOS', pct: 50 },
+      { nome: 'TESTE DE SISTEMA', pct: 99 },
+      { nome: 'VOUCHER (R$100,00)', pct: null }
     ];
 
     const STORAGE_KEY_API = 'alemmar_gas_url_v1';
@@ -975,17 +931,15 @@
       box.textContent = msg;
       box.style.display = 'block';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { box.style.display = 'none'; }, 3400);
+      window._toastTimer = setTimeout(() => { box.style.display = 'none'; }, 3600);
     }
 
     function fmtBRL(v) {
-      const n = Number(v || 0);
-      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
     function fmtPct(ratio) {
-      const n = Number(ratio || 0) * 100;
-      return n.toFixed(1).replace('.', ',') + '%';
+      return (Number(ratio || 0) * 100).toFixed(1).replace('.', ',') + '%';
     }
 
     function fmtDateBR(isoDate) {
@@ -995,12 +949,36 @@
       return `${p[2]}/${p[1]}/${p[0]}`;
     }
 
-    function toIsoDate(brDate) {
-      if (!brDate) return '';
-      const clean = String(brDate).trim();
+    function toIsoDate(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        return val.toISOString().slice(0, 10);
+      }
+      if (typeof val === 'number' && val > 25000 && val < 60000) {
+        const utcDays = Math.floor(val - 25569);
+        const dt = new Date(utcDays * 86400 * 1000);
+        return dt.toISOString().slice(0, 10);
+      }
+      const clean = String(val).trim().slice(0, 10);
       const m = clean.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
       if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-      return clean.slice(0, 10);
+      return clean;
+    }
+
+    function normalizeLojaCode(raw) {
+      const s = String(raw || '').trim().toUpperCase();
+      if (s.includes('BARRA')) return 'BARRA';
+      if (s.includes('BAHIA') || s === 'SDB') return 'SDB';
+      if (s.includes('PARQUE') || s === 'PSB') return 'PSB';
+      if (s.includes('VERMELHO') || s === 'RV') return 'RV';
+      return null;
+    }
+
+    function normalizeSimNao(val, fallback = 'NÃO') {
+      const s = String(val || '').trim().toUpperCase();
+      if (['SIM', 'S', 'TRUE', '1', 'YES'].includes(s)) return 'SIM';
+      if (['NÃO', 'NAO', 'N', 'FALSE', '0', 'NO'].includes(s)) return 'NÃO';
+      return fallback;
     }
 
     function initSelects() {
@@ -1016,7 +994,6 @@
       document.getElementById('c_data').value = today;
       document.getElementById('d_data').value = today;
 
-      // Períodos padrão de novembro/dezembro para facilitar testes rápidos
       document.getElementById('rep_ini').value = '2026-12-01';
       document.getElementById('rep_fim').value = '2026-12-14';
       document.getElementById('comp_base_ini').value = '2026-11-07';
@@ -1064,11 +1041,9 @@
         pct = Number(((desc / venda) * 100).toFixed(2));
         pctEl.value = pct.toFixed(2);
       }
-
       finalEl.value = Math.max(0, venda - desc).toFixed(2);
     }
 
-    // NAVEGAÇÃO
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
@@ -1078,11 +1053,11 @@
         document.getElementById(`view-${target}`).classList.add('active');
         if (target === 'relatorio') renderWeeklyReport();
         if (target === 'comparativo') renderComparison();
+        if (target === 'premiacao') renderQuarterlyScoreboard();
         if (target === 'base') renderAuditTable();
       });
     });
 
-    // PERSISTÊNCIA LOCAL + GOOGLE APPS SCRIPT
     function saveLocalState() {
       localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
         cancelamentos: state.cancelamentos,
@@ -1136,10 +1111,7 @@
     }
 
     async function syncFromSheets() {
-      if (!state.apiUrl) {
-        updateSyncStatus();
-        return;
-      }
+      if (!state.apiUrl) { updateSyncStatus(); return; }
       updateSyncStatus('sync', 'Sincronizando...');
       try {
         const res = await fetch(`${state.apiUrl}?action=listAll`);
@@ -1153,11 +1125,9 @@
           showToast('Dados sincronizados com o Google Sheets.');
         } else {
           updateSyncStatus('err', 'Erro na API');
-          showToast('Erro ao ler planilha: ' + (data.error || 'desconhecido'));
         }
       } catch (err) {
         updateSyncStatus('err', 'Falha de Rede');
-        showToast('Não foi possível conectar ao Apps Script.');
       }
     }
 
@@ -1178,7 +1148,6 @@
       }
     }
 
-    // ENVIO DE LANÇAMENTOS MANUAIS
     async function submitCancelamento(e) {
       e.preventDefault();
       const ident = document.getElementById('c_identificado').value;
@@ -1244,90 +1213,179 @@
       showToast('Desconto registrado.');
     }
 
-    // ==================== PARSER 3LM (CANCELAMENTOS & DESCONTOS) ====================
+    // ==================== IMPORTADOR (.PDF / .XLSX / .CSV) ====================
     const dropzone = document.getElementById('dropzone3lm');
     dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
     dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
     dropzone.addEventListener('drop', (e) => {
       e.preventDefault();
       dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        processUploadedFile(e.dataTransfer.files[0]);
-      }
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) processUploadedFile(e.dataTransfer.files[0]);
     });
 
     function handleFileUpload(e) {
-      if (e.target.files && e.target.files[0]) {
-        processUploadedFile(e.target.files[0]);
-      }
+      if (e.target.files && e.target.files[0]) processUploadedFile(e.target.files[0]);
     }
 
     async function processUploadedFile(file) {
+      const lowerName = file.name.toLowerCase();
+      const forcedKind = document.getElementById('importTipoForcado').value;
+
       try {
-        let fullText = '';
-        if (file.name.toLowerCase().endsWith('.pdf')) {
+        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls') || lowerName.endsWith('.csv')) {
           const buf = await file.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-          const pages = [];
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const content = await page.getTextContent();
-            // Agrupa por coordenada Y aproximada para preservar linhas visuais
-            const items = content.items.map(it => ({
-              str: it.str,
-              x: it.transform[4],
-              y: Math.round(it.transform[5])
-            }));
-            items.sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
-            let lines = [];
-            items.forEach(it => {
-              const txt = it.str.trim();
-              if (!txt) return;
-              const lastLine = lines[lines.length - 1];
-              if (!lastLine || Math.abs(lastLine.y - it.y) > 4) {
-                lines.push({ y: it.y, parts: [txt] });
-              } else {
-                lastLine.parts.push(txt);
-              }
-            });
-            pages.push(lines.map(l => l.parts.join(' ')).join('\n'));
-          }
-          fullText = pages.join('\n---PAGE---\n');
+          const wb = XLSX.read(buf, { type: 'array' });
+          const parsed = parseSpreadsheetWorkbook(wb, forcedKind, lowerName);
+          state.importKind = parsed.kind;
+          state.importRows = parsed.rows;
+        } else if (lowerName.endsWith('.pdf')) {
+          const fullText = await extractPdfText(file);
+          const detectedKind = forcedKind !== 'auto'
+            ? forcedKind
+            : (fullText.toLowerCase().includes('descontos analíticos') || fullText.includes('100000')
+                ? 'desconto'
+                : 'cancelamento');
+          state.importKind = detectedKind;
+          const lojaDetectada = detectLojaFrom3LMText(fullText);
+          state.importRows = detectedKind === 'cancelamento'
+            ? parse3LMCancelamentos(fullText, lojaDetectada)
+            : parse3LMDescontos(fullText, lojaDetectada);
         } else {
-          fullText = await file.text();
-        }
-
-        const forcedKind = document.getElementById('importTipoForcado').value;
-        const detectedKind = forcedKind !== 'auto'
-          ? forcedKind
-          : (fullText.toLowerCase().includes('descontos analíticos') || fullText.includes('100000')
-              ? 'desconto'
-              : 'cancelamento');
-
-        state.importKind = detectedKind;
-        const lojaDetectada = detectLojaFrom3LMText(fullText);
-
-        if (detectedKind === 'cancelamento') {
-          state.importRows = parse3LMCancelamentos(fullText, lojaDetectada);
-        } else {
-          state.importRows = parse3LMDescontos(fullText, lojaDetectada);
+          const fullText = await file.text();
+          const detectedKind = forcedKind !== 'auto' ? forcedKind : 'cancelamento';
+          state.importKind = detectedKind;
+          state.importRows = detectedKind === 'cancelamento'
+            ? parse3LMCancelamentos(fullText, detectLojaFrom3LMText(fullText))
+            : parse3LMDescontos(fullText, detectLojaFrom3LMText(fullText));
         }
 
         matchAgainstExistingBase();
         renderImportPreview();
-        showToast(`Arquivo lido: ${state.importRows.length} registro(s) encontrado(s) na loja ${lojaDetectada}.`);
+        showToast(`Carregados ${state.importRows.length} registro(s) de "${file.name}".`);
       } catch (err) {
-        showToast('Erro ao processar arquivo 3LM: ' + err.message);
+        showToast('Erro ao ler arquivo: ' + err.message);
       }
     }
 
+    function parseSpreadsheetWorkbook(wb, forcedKind, fileName) {
+      const isDescFile = forcedKind === 'desconto' || (forcedKind === 'auto' && fileName.includes('desconto'));
+      const rowsOut = [];
+      const targetSheets = wb.SheetNames.filter(s => ['RV', 'BARRA', 'SDB', 'PSB'].includes(s.trim().toUpperCase()));
+      const sheetsToRead = targetSheets.length ? targetSheets : wb.SheetNames;
+
+      sheetsToRead.forEach(sheetName => {
+        const lojaSheet = normalizeLojaCode(sheetName) || 'RV';
+        const ws = wb.Sheets[sheetName];
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+
+        // Localiza linha de cabeçalho
+        let headerRowIdx = -1;
+        for (let r = 0; r < Math.min(matrix.length, 10); r++) {
+          const joined = (matrix[r] || []).map(c => String(c || '').toUpperCase()).join(' ');
+          if (joined.includes('DATA') && (joined.includes('PRODUTO') || joined.includes('MOTIVO') || joined.includes('VENDA') || joined.includes('DESCONTO'))) {
+            headerRowIdx = r;
+            break;
+          }
+        }
+        if (headerRowIdx === -1) return;
+
+        const headers = (matrix[headerRowIdx] || []).map(h => String(h || '').trim().toUpperCase());
+        const colIdx = (name) => headers.findIndex(h => h.includes(name));
+
+        for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+          const row = matrix[r] || [];
+          const dataIso = toIsoDate(row[colIdx('DATA') >= 0 ? colIdx('DATA') : 0]);
+          if (!dataIso || !/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) continue;
+
+          if (!isDescFile) {
+            const motivoRaw = String(row[1] || '').trim().toUpperCase();
+            const compRaw = String(row[2] || '').trim();
+            const prodRaw = String(row[3] || '').trim().toUpperCase();
+            const qtdRaw = Number(row[4] || 1);
+            const assRaw = normalizeSimNao(row[5], 'NÃO');
+            const idRaw = normalizeSimNao(row[6], 'SIM');
+            const motRealRaw = String(row[7] || motivoRaw || 'NÃO IDENTIFICADO').trim().toUpperCase();
+            const valRaw = Number(row[8] || row[9] || 0);
+
+            if (!prodRaw && !motivoRaw && !valRaw) continue;
+            rowsOut.push({
+              _selected: true,
+              _status: 'FALTANDO',
+              _sugestaoNota: `Planilha (${sheetName})`,
+              LOJA: lojaSheet,
+              DATA: dataIso,
+              MOTIVO_LANCADO: motivoRaw || 'NÃO IDENTIFICADO',
+              COMPLEMENTO: compRaw,
+              PRODUTO: prodRaw || 'ITEM PLANILHA',
+              QTD_CANCELADA: isNaN(qtdRaw) || qtdRaw <= 0 ? 1 : qtdRaw,
+              ASSINATURA_GERENCIA: assRaw,
+              IDENTIFICADO_CORRETAMENTE: idRaw,
+              MOTIVO_REAL: motRealRaw,
+              VALOR: isNaN(valRaw) ? 0 : valRaw
+            });
+          } else {
+            const vVenda = Number(row[1] || 0);
+            const pctVal = Number(row[2] || 0);
+            const vDesc = Number(row[3] || 0);
+            const vFinal = Number(row[4] || Math.max(0, vVenda - vDesc));
+            const cliente = String(row[5] || 'NÃO IDENTIFICADO').trim().toUpperCase();
+            const assinado = normalizeSimNao(row[6], 'NÃO');
+            const obs = String(row[7] || '').trim();
+
+            if (!vVenda && !vDesc) continue;
+            const normPct = pctVal > 1 ? Number((pctVal / 100).toFixed(4)) : Number(pctVal.toFixed(4));
+            rowsOut.push({
+              _selected: true,
+              _status: 'FALTANDO',
+              _sugestaoNota: `Planilha (${sheetName})`,
+              LOJA: lojaSheet,
+              DATA: dataIso,
+              VLR_VENDA: isNaN(vVenda) ? 0 : vVenda,
+              PERCENTUAL: isNaN(normPct) ? 0 : normPct,
+              VLR_DESCONTO: isNaN(vDesc) ? 0 : vDesc,
+              VLR_FINAL: isNaN(vFinal) ? 0 : vFinal,
+              CLIENTE: cliente,
+              ASSINADO_GERENCIA: assinado,
+              OBS: obs
+            });
+          }
+        }
+      });
+
+      return { kind: isDescFile ? 'desconto' : 'cancelamento', rows: rowsOut };
+    }
+
+    async function extractPdfText(file) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const pages = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const items = content.items.map(it => ({
+          str: it.str,
+          x: it.transform[4],
+          y: Math.round(it.transform[5])
+        }));
+        items.sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
+        const lines = [];
+        items.forEach(it => {
+          const txt = it.str.trim();
+          if (!txt) return;
+          const lastLine = lines[lines.length - 1];
+          if (!lastLine || Math.abs(lastLine.y - it.y) > 4) {
+            lines.push({ y: it.y, parts: [txt] });
+          } else {
+            lastLine.parts.push(txt);
+          }
+        });
+        pages.push(lines.map(l => l.parts.join(' ')).join('\n'));
+      }
+      return pages.join('\n---PAGE---\n');
+    }
+
     function detectLojaFrom3LMText(text) {
-      const u = text.toUpperCase();
-      if (u.includes('RIO VERMELHO')) return 'RV';
-      if (u.includes('PARQUE SHOPPING')) return 'PSB';
-      if (u.includes('SHOPPING BARRA')) return 'BARRA';
-      if (u.includes('SHOPPING DA BAHIA')) return 'SDB';
-      return 'RV';
+      return normalizeLojaCode(text) || 'RV';
     }
 
     function parseMoneyBR(str) {
@@ -1335,16 +1393,6 @@
       const cleaned = String(str).replace(/R\$/gi, '').replace(/\s+/g, '').replace(/\./g, '').replace(',', '.');
       const num = parseFloat(cleaned);
       return isNaN(num) ? 0 : num;
-    }
-
-    function mapMotivo3LM(rawMotivo) {
-      const u = String(rawMotivo || '').toUpperCase();
-      if (u.includes('TROCA')) return 'TROCA';
-      if (u.includes('DESISTIU')) return 'CLIENTE DESISTIU';
-      if (u.includes('FORA') || u.includes('PADR')) return 'FORA DO PADRÃO';
-      if (u.includes('TESTE')) return 'TESTE DE SISTEMA';
-      if (u.includes('TREINA')) return 'TREINAMENTO ATENDENTE';
-      return 'NÃO IDENTIFICADO';
     }
 
     function parse3LMCancelamentos(text, loja) {
@@ -1357,19 +1405,15 @@
           const isoDate = toIsoDate(lines[i]);
           const windowLines = lines.slice(i + 1, i + 9);
           const blockStr = windowLines.join(' | ');
-
-          // Tenta achar valor R$
           const valMatch = blockStr.match(/R\$\s*([\d.,]+)/);
           const valor = valMatch ? parseMoneyBR(valMatch[1]) : 0;
 
-          // Tenta achar motivo conhecido
           let motivoLanc = 'NÃO IDENTIFICADO';
           if (/TROCA/i.test(blockStr)) motivoLanc = 'TROCA';
           else if (/DESISTIU/i.test(blockStr)) motivoLanc = 'CLIENTE DESISTIU';
           else if (/FORA\s+DO\s+PADR/i.test(blockStr)) motivoLanc = 'FORA DO PADRÃO';
           else if (/TESTE\s+DE\s+SISTEMA/i.test(blockStr)) motivoLanc = 'TESTE DE SISTEMA';
 
-          // Tenta achar produto (linha com código numérico + nome em maiúsculo)
           let produto = '';
           let qtd = 1;
           for (const wl of windowLines) {
@@ -1382,7 +1426,6 @@
             }
           }
 
-          // Complemento provável (textos como NAO QUIS, ERRADO, TROCOU POR..., LANAMENTO ERRADO, MESA JA ESTAVA LANADA)
           let complemento = '';
           for (const wl of windowLines) {
             if (/NAO QUIS|ERRADO|TROCOU|MESA JA ESTAVA|DESISTIU|ENGANO|BACON|CLARA|COMBO|PEDIDO ERRADO/i.test(wl) && !/^\d{2}\/\d{2}\/\d{4}/.test(wl)) {
@@ -1398,7 +1441,7 @@
             rows.push({
               _selected: false,
               _status: 'FALTANDO',
-              _sugestaoNota: '',
+              _sugestaoNota: '3LM Cancelamento',
               LOJA: loja,
               DATA: isoDate,
               MOTIVO_LANCADO: motivoLanc,
@@ -1420,18 +1463,14 @@
       const rows = [];
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
 
-      // Localiza linhas de cabeçalho de comanda: DD/MM/AAAA HH:MM:SS HH:MM:SS NUM R$ V.SUB ...
       for (let i = 0; i < lines.length; i++) {
         const headerMatch = lines[i].match(/^(\d{2}\/\d{2}\/\d{4})\s+\d{2}:\d{2}:\d{2}/);
         if (headerMatch) {
           const isoDate = toIsoDate(headerMatch[1]);
           const blockSlice = lines.slice(i, Math.min(i + 28, lines.length));
           const blockText = blockSlice.join(' ');
-
-          // Extrai valores monetários da linha de cabeçalho/resumo
           const moneyMatches = [...lines[i].matchAll(/R\$\s*([\d.,]+)|([\d]+,\d{2})/g)].map(m => parseMoneyBR(m[1] || m[2]));
 
-          // Soma taxa de serviço (100000 TAXA DE SERVICO) caso exista no bloco até o próximo cabeçalho de data
           let taxaServico = 0;
           for (let j = i + 1; j < Math.min(i + 26, lines.length); j++) {
             if (/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}/.test(lines[j])) break;
@@ -1441,18 +1480,15 @@
             }
           }
 
-          // V.Sub costuma ser o primeiro valor monetário relevante na linha; Desconto o terceiro (após V.Sub e V.Total)
           const vSubBase = moneyMatches.length >= 1 ? moneyMatches[0] : 0;
           const vlrDesc = moneyMatches.length >= 3 ? moneyMatches[2] : (moneyMatches[1] || 0);
           const vlrVenda = Number((vSubBase + taxaServico).toFixed(2));
           const pctReal = vlrVenda > 0 ? Number(((vlrDesc / vlrVenda) * 100).toFixed(1)) : 0;
           const vlrFinal = Number(Math.max(0, vlrVenda - vlrDesc).toFixed(2));
 
-          // Descrição do desconto no 3LM (ex.: 5-CORTESIA GERAL, 1-FUNCIONARIO, LOJISTA, etc.)
           const descMatch = blockText.match(/\b\d+\s*-\s*([A-ZÀ-Ú\s]+?)(?=\s+[A-ZÀ-Ú]{2,}\s+0-|\s+0-|\s+R\$)/i);
           const raw3lmTipo = descMatch ? descMatch[1].trim().toUpperCase() : '';
 
-          // Observação após '0-'
           const obsMatch = blockText.match(/\b0-\s*([A-ZÀ-Ú0-9\s]+?)(?=\s+\d{1,6}\s+[A-ZÀ-Ú]|$)/i);
           const obs = obsMatch ? obsMatch[1].trim() : '';
 
@@ -1463,7 +1499,6 @@
               _selected: false,
               _status: 'FALTANDO',
               _sugestaoNota: sugestao.nota,
-              _raw3lmTipo: raw3lmTipo,
               LOJA: loja,
               DATA: isoDate,
               VLR_VENDA: vlrVenda,
@@ -1482,14 +1517,12 @@
 
     function suggestTipoDesconto(rawTipo, obs, fullBlock, pct, vlrDesc) {
       const combined = `${rawTipo} ${obs} ${fullBlock}`.toUpperCase();
-      let nota = rawTipo ? `3LM: ${rawTipo} (${pct}%)` : `Calc: ${pct}%`;
+      const notaBase = rawTipo ? `3LM: ${rawTipo} (${pct}%)` : `Calc: ${pct}%`;
 
-      // Voucher ~ R$ 100
       if (Math.abs(vlrDesc - 100) <= 1.5 || combined.includes('VOUCHER')) {
-        return { cliente: 'VOUCHER (R$100,00)', nota: nota + ' • Valor ~R$100' };
+        return { cliente: 'VOUCHER (R$100,00)', nota: notaBase + ' • ~R$100' };
       }
 
-      // Palavras-chave explícitas de pessoas/marketing/sócios
       const keywordMap = [
         { k: 'GINO LARRY', v: 'MKT (GINO LARRY)' },
         { k: 'BAHIA CAST', v: 'MKT (BAHIA CAST)' },
@@ -1519,42 +1552,24 @@
       ];
 
       for (const item of keywordMap) {
-        if (combined.includes(item.k)) {
-          return { cliente: item.v, nota: nota + ` • Match: ${item.k}` };
-        }
+        if (combined.includes(item.k)) return { cliente: item.v, nota: notaBase + ` • ${item.k}` };
       }
 
-      // Regra especial: Lojista proibido -> sugere Cliente Estrela conforme %
       if (combined.includes('LOJISTA') || combined.includes('ESTRELA')) {
         let estrela = 'CLIENTE ESTRELA 10%';
         if (pct >= 45) estrela = 'CLIENTE ESTRELA 50%';
         else if (pct >= 35) estrela = 'CLIENTE ESTRELA 40%';
         else if (pct >= 25) estrela = 'CLIENTE ESTRELA 30%';
         else if (pct >= 15) estrela = 'CLIENTE ESTRELA 20%';
-        return {
-          cliente: estrela,
-          nota: nota + ' • Alerta: Lojista proibido, sugerido Cliente Estrela'
-        };
+        return { cliente: estrela, nota: notaBase + ' • Lojista proibido -> Estrela' };
       }
 
-      if (combined.includes('FUNCION')) {
-        return { cliente: 'FUNCIONÁRIO', nota: nota + ' • Funcionário' };
-      }
-
-      if (pct >= 95) {
-        return { cliente: 'CORTESIA (OUTROS)', nota: nota + ' • Desconto ~99%' };
-      }
-      if (pct >= 45 && pct <= 55) {
-        return { cliente: 'SÓCIOS', nota: nota + ' • Faixa ~50%' };
-      }
-      if (pct >= 8 && pct <= 12) {
-        return { cliente: 'CLIENTE ESTRELA 10%', nota: nota + ' • Faixa ~10%' };
-      }
-      if (pct >= 18 && pct <= 22) {
-        return { cliente: 'FUNCIONÁRIO', nota: nota + ' • Faixa ~20%' };
-      }
-
-      return { cliente: 'NÃO IDENTIFICADO', nota: nota + ' • Revisar manualmente' };
+      if (combined.includes('FUNCION')) return { cliente: 'FUNCIONÁRIO', nota: notaBase };
+      if (pct >= 95) return { cliente: 'CORTESIA (OUTROS)', nota: notaBase + ' • ~99%' };
+      if (pct >= 45 && pct <= 55) return { cliente: 'SÓCIOS', nota: notaBase + ' • ~50%' };
+      if (pct >= 8 && pct <= 12) return { cliente: 'CLIENTE ESTRELA 10%', nota: notaBase + ' • ~10%' };
+      if (pct >= 18 && pct <= 22) return { cliente: 'FUNCIONÁRIO', nota: notaBase + ' • ~20%' };
+      return { cliente: 'NÃO IDENTIFICADO', nota: notaBase + ' • Conferir' };
     }
 
     function matchAgainstExistingBase() {
@@ -1563,9 +1578,10 @@
           const found = state.cancelamentos.some(ex =>
             ex.LOJA === r.LOJA &&
             String(ex.DATA).slice(0, 10) === r.DATA &&
-            Math.abs(Number(ex.VALOR || 0) - Number(r.VALOR || 0)) < 0.02
+            Math.abs(Number(ex.VALOR || 0) - Number(r.VALOR || 0)) < 0.02 &&
+            String(ex.PRODUTO || '').trim() === String(r.PRODUTO || '').trim()
           );
-          r._status = found ? 'JÁ LANÇADO' : 'FALTANDO';
+          r._status = found ? 'JÁ NA BASE' : 'NOVO / FALTANTE';
           r._selected = !found;
         });
       } else {
@@ -1573,9 +1589,10 @@
           const found = state.descontos.some(ex =>
             ex.LOJA === r.LOJA &&
             String(ex.DATA).slice(0, 10) === r.DATA &&
-            Math.abs(Number(ex.VLR_DESCONTO || 0) - Number(r.VLR_DESCONTO || 0)) < 0.05
+            Math.abs(Number(ex.VLR_DESCONTO || 0) - Number(r.VLR_DESCONTO || 0)) < 0.05 &&
+            Math.abs(Number(ex.VLR_VENDA || 0) - Number(r.VLR_VENDA || 0)) < 0.05
           );
-          r._status = found ? 'JÁ LANÇADO' : 'FALTANDO';
+          r._status = found ? 'JÁ NA BASE' : 'NOVO / FALTANTE';
           r._selected = !found;
         });
       }
@@ -1586,38 +1603,38 @@
       const badges = document.getElementById('importSummaryBadges');
       const container = document.getElementById('importTableContainer');
 
-      if (!state.importRows.length) {
-        area.style.display = 'none';
-        return;
-      }
-
+      if (!state.importRows.length) { area.style.display = 'none'; return; }
       area.style.display = 'block';
-      const missingCount = state.importRows.filter(r => r._status === 'FALTANDO').length;
-      const matchedCount = state.importRows.filter(r => r._status === 'JÁ LANÇADO').length;
+
+      const missingCount = state.importRows.filter(r => r._status !== 'JÁ NA BASE').length;
+      const matchedCount = state.importRows.filter(r => r._status === 'JÁ NA BASE').length;
 
       badges.innerHTML = `
-        <span class="badge badge-info">Total no 3LM: ${state.importRows.length}</span>
-        <span class="badge badge-warn">Faltando na Planilha: ${missingCount}</span>
-        <span class="badge badge-ok">Já Lançados (Comanda): ${matchedCount}</span>
+        <span class="badge badge-info">Total Lido: ${state.importRows.length}</span>
+        <span class="badge badge-warn">Novos / Faltantes: ${missingCount}</span>
+        <span class="badge badge-ok">Já na Base: ${matchedCount}</span>
       `;
 
       if (state.importKind === 'cancelamento') {
         let html = `<table><thead><tr>
-          <th>Imp.</th><th>Status</th><th>Loja</th><th>Data</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>Motivo Lançado</th><th>Complemento</th><th>Assin.</th><th>Identif.?</th><th>Motivo Real</th>
+          <th>Imp.</th><th>Status</th><th>Loja</th><th>Data</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>Motivo</th><th>Complemento</th><th>Assin.</th><th>Identif.?</th><th>Motivo Real</th>
         </tr></thead><tbody>`;
-
         state.importRows.forEach((r, idx) => {
-          const rowClass = r._status === 'FALTANDO' ? 'row-missing' : 'row-matched';
-          html += `<tr class="${rowClass}">
+          const isNew = r._status !== 'JÁ NA BASE';
+          html += `<tr class="${isNew ? 'row-missing' : 'row-matched'}">
             <td><input type="checkbox" ${r._selected ? 'checked' : ''} onchange="state.importRows[${idx}]._selected = this.checked" /></td>
-            <td><span class="badge ${r._status === 'FALTANDO' ? 'badge-warn' : 'badge-ok'}">${r._status}</span></td>
-            <td>${r.LOJA}</td>
+            <td><span class="badge ${isNew ? 'badge-warn' : 'badge-ok'}">${r._status}</span></td>
+            <td>
+              <select onchange="state.importRows[${idx}].LOJA = this.value">
+                ${LOJAS.map(l => `<option value="${l}" ${r.LOJA === l ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </td>
             <td>${fmtDateBR(r.DATA)}</td>
-            <td><input type="text" value="${r.PRODUTO}" style="min-width:150px;" onchange="state.importRows[${idx}].PRODUTO = this.value" /></td>
-            <td><input type="number" value="${r.QTD_CANCELADA}" style="width:58px;" onchange="state.importRows[${idx}].QTD_CANCELADA = Number(this.value)" /></td>
-            <td><input type="number" step="0.01" value="${r.VALOR}" style="width:82px;" onchange="state.importRows[${idx}].VALOR = Number(this.value)" /></td>
+            <td><input type="text" value="${r.PRODUTO}" style="min-width:140px;" onchange="state.importRows[${idx}].PRODUTO = this.value" /></td>
+            <td><input type="number" value="${r.QTD_CANCELADA}" style="width:56px;" onchange="state.importRows[${idx}].QTD_CANCELADA = Number(this.value)" /></td>
+            <td><input type="number" step="0.01" value="${r.VALOR}" style="width:80px;" onchange="state.importRows[${idx}].VALOR = Number(this.value)" /></td>
             <td>${r.MOTIVO_LANCADO}</td>
-            <td><input type="text" value="${r.COMPLEMENTO}" style="min-width:140px;" onchange="state.importRows[${idx}].COMPLEMENTO = this.value" /></td>
+            <td><input type="text" value="${r.COMPLEMENTO}" style="min-width:130px;" onchange="state.importRows[${idx}].COMPLEMENTO = this.value" /></td>
             <td>
               <select onchange="state.importRows[${idx}].ASSINATURA_GERENCIA = this.value">
                 <option value="NÃO" ${r.ASSINATURA_GERENCIA === 'NÃO' ? 'selected' : ''}>NÃO</option>
@@ -1641,15 +1658,18 @@
         container.innerHTML = html;
       } else {
         let html = `<table><thead><tr>
-          <th>Imp.</th><th>Status</th><th>Loja</th><th>Data</th><th>Vlr. Venda (c/ Taxa)</th><th>% Calc.</th><th>Vlr. Desconto</th><th>Vlr. Final</th><th>Cliente / Tipo Sugerido</th><th>Obs</th><th>Assin.</th><th>Pista</th>
+          <th>Imp.</th><th>Status</th><th>Loja</th><th>Data</th><th>Vlr. Venda</th><th>%</th><th>Vlr. Desc.</th><th>Vlr. Final</th><th>Cliente / Tipo</th><th>Obs</th><th>Assin.</th><th>Pista</th>
         </tr></thead><tbody>`;
-
         state.importRows.forEach((r, idx) => {
-          const rowClass = r._status === 'FALTANDO' ? 'row-missing' : 'row-matched';
-          html += `<tr class="${rowClass}">
+          const isNew = r._status !== 'JÁ NA BASE';
+          html += `<tr class="${isNew ? 'row-missing' : 'row-matched'}">
             <td><input type="checkbox" ${r._selected ? 'checked' : ''} onchange="state.importRows[${idx}]._selected = this.checked" /></td>
-            <td><span class="badge ${r._status === 'FALTANDO' ? 'badge-warn' : 'badge-ok'}">${r._status}</span></td>
-            <td>${r.LOJA}</td>
+            <td><span class="badge ${isNew ? 'badge-warn' : 'badge-ok'}">${r._status}</span></td>
+            <td>
+              <select onchange="state.importRows[${idx}].LOJA = this.value">
+                ${LOJAS.map(l => `<option value="${l}" ${r.LOJA === l ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </td>
             <td>${fmtDateBR(r.DATA)}</td>
             <td>${fmtBRL(r.VLR_VENDA)}</td>
             <td>${fmtPct(r.PERCENTUAL)}</td>
@@ -1676,31 +1696,25 @@
     }
 
     function selectMissingOnly(onlyMissing) {
-      state.importRows.forEach(r => {
-        r._selected = onlyMissing ? (r._status === 'FALTANDO') : true;
-      });
+      state.importRows.forEach(r => { r._selected = onlyMissing ? (r._status !== 'JÁ NA BASE') : true; });
       renderImportPreview();
     }
 
     function clearImportPreview() {
       state.importRows = [];
-      document.getElementById('pdf3lmInput').value = '';
+      document.getElementById('fileImportInput').value = '';
       renderImportPreview();
     }
 
     async function confirmImportSelected() {
       const selected = state.importRows.filter(r => r._selected);
-      if (!selected.length) {
-        showToast('Selecione pelo menos um item para importar.');
-        return;
-      }
+      if (!selected.length) { showToast('Selecione pelo menos um item para importar.'); return; }
 
       const cleanItems = selected.map(r => {
         const copy = { ...r };
         delete copy._selected;
         delete copy._status;
         delete copy._sugestaoNota;
-        delete copy._raw3lmTipo;
         copy.ID = (state.importKind === 'cancelamento' ? 'CANC-' : 'DESC-') + Math.random().toString(36).slice(2, 8).toUpperCase();
         return copy;
       });
@@ -1716,10 +1730,9 @@
       saveLocalState();
       renderRecentRecords();
       clearImportPreview();
-      showToast(`${cleanItems.length} registro(s) importado(s) com sucesso.`);
+      showToast(`${cleanItems.length} registro(s) salvo(s) na base.`);
     }
 
-    // ==================== LANÇAMENTOS RECENTES ====================
     function renderRecentRecords() {
       const wrap = document.getElementById('recentRecordsTable');
       const combined = [
@@ -1728,14 +1741,11 @@
       ].sort((a, b) => String(b.DATA).localeCompare(String(a.DATA))).slice(0, 12);
 
       if (!combined.length) {
-        wrap.innerHTML = `<div style="padding:16px; color:var(--muted);">Nenhum lançamento registrado ainda. Lance uma comanda acima ou importe um relatório do 3LM.</div>`;
+        wrap.innerHTML = `<div style="padding:16px; color:var(--muted);">Nenhum lançamento na base ainda.</div>`;
         return;
       }
 
-      let html = `<table><thead><tr>
-        <th>Tipo</th><th>Loja</th><th>Data</th><th>Detalhe</th><th>Valor</th><th>Assinatura</th>
-      </tr></thead><tbody>`;
-
+      let html = `<table><thead><tr><th>Tipo</th><th>Loja</th><th>Data</th><th>Detalhe</th><th>Valor</th><th>Assinatura</th></tr></thead><tbody>`;
       combined.forEach(r => {
         html += `<tr>
           <td><span class="badge ${r._tipo === 'CANCELAMENTO' ? 'badge-err' : 'badge-info'}">${r._tipo}</span></td>
@@ -1746,7 +1756,6 @@
           <td><span class="badge ${(r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA) === 'SIM' ? 'badge-ok' : 'badge-warn'}">${r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO'}</span></td>
         </tr>`;
       });
-
       html += '</tbody></table>';
       wrap.innerHTML = html;
     }
@@ -1777,42 +1786,29 @@
         const totalValor = items.reduce((acc, r) => acc + Number(r.VALOR || 0), 0);
         const totalItens = items.reduce((acc, r) => acc + Number(r.QTD_CANCELADA || 0), 0);
 
-        let rowsHtml = '';
-        lojasAlvo.forEach(l => {
+        const rowsHtml = lojasAlvo.map(l => {
           const sub = items.filter(r => r.LOJA === l);
           const v = sub.reduce((a, b) => a + Number(b.VALOR || 0), 0);
           const q = sub.reduce((a, b) => a + Number(b.QTD_CANCELADA || 0), 0);
           const pct = totalValor > 0 ? (v / totalValor) * 100 : 0;
-          rowsHtml += `<tr>
-            <td><strong>${l}</strong></td>
-            <td>${sub.length}</td>
-            <td>${q}</td>
-            <td>${fmtBRL(v)}</td>
-            <td>${pct.toFixed(1).replace('.', ',')}%</td>
-          </tr>`;
-        });
+          return `<tr><td><strong>${l}</strong></td><td>${sub.length}</td><td>${q}</td><td>${fmtBRL(v)}</td><td>${pct.toFixed(1).replace('.', ',')}%</td></tr>`;
+        }).join('');
 
-        let tipoRowsHtml = '';
         const tiposCanc = ['TROCA', 'CLIENTE DESISTIU', 'FORA DO PADRÃO', 'NÃO IDENTIFICADO', 'TESTE DE SISTEMA'];
-        lojasAlvo.forEach(l => {
+        const tipoRowsHtml = lojasAlvo.map(l => {
           const sub = items.filter(r => r.LOJA === l);
           const cols = tiposCanc.map(t => `<td>${sub.filter(x => x.MOTIVO_LANCADO === t).length}</td>`).join('');
-          tipoRowsHtml += `<tr><td><strong>${l}</strong></td>${cols}<td><strong>${sub.length}</strong></td></tr>`;
-        });
+          return `<tr><td><strong>${l}</strong></td>${cols}<td><strong>${sub.length}</strong></td></tr>`;
+        }).join('');
 
-        let aderRowsHtml = '';
-        lojasAlvo.forEach(l => {
+        const aderRowsHtml = lojasAlvo.map(l => {
           const sub = items.filter(r => r.LOJA === l);
           const ass = sub.filter(x => x.ASSINATURA_GERENCIA === 'SIM').length;
           const idCorr = sub.filter(x => x.IDENTIFICADO_CORRETAMENTE === 'SIM').length;
           const pctAss = sub.length ? ((ass / sub.length) * 100).toFixed(0) : 0;
           const pctId = sub.length ? ((idCorr / sub.length) * 100).toFixed(0) : 0;
-          aderRowsHtml += `<tr>
-            <td><strong>${l}</strong></td>
-            <td>${ass} / ${sub.length} (${pctAss}%)</td>
-            <td>${idCorr} / ${sub.length} (${pctId}%)</td>
-          </tr>`;
-        });
+          return `<tr><td><strong>${l}</strong></td><td>${ass} / ${sub.length} (${pctAss}%)</td><td>${idCorr} / ${sub.length} (${pctId}%)</td></tr>`;
+        }).join('');
 
         container.innerHTML = `
           <div class="report-banner">
@@ -1820,9 +1816,7 @@
               <h2>RELATÓRIO DE CANCELAMENTOS DAS LOJAS</h2>
               <div class="card-subtitle">DE ALÉM-MAR Confeitaria Portuguesa • Período: <strong>${periodoLabel}</strong></div>
             </div>
-            <div style="text-align:right;">
-              <span class="badge badge-info">Loja: ${lojaSel}</span>
-            </div>
+            <span class="badge badge-info">Loja: ${lojaSel}</span>
           </div>
 
           <h3 style="font-size:14px; color:var(--navy); margin-bottom:8px;">REGISTROS DE CANCELAMENTOS</h3>
@@ -1831,9 +1825,7 @@
               <thead><tr><th>LOJA</th><th>REGISTROS</th><th>ITENS</th><th>VALOR</th><th>% DO VALOR</th></tr></thead>
               <tbody>
                 ${rowsHtml}
-                <tr class="total-row">
-                  <td>TOTAL</td><td>${items.length}</td><td>${totalItens}</td><td>${fmtBRL(totalValor)}</td><td>100,0%</td>
-                </tr>
+                <tr class="total-row"><td>TOTAL</td><td>${items.length}</td><td>${totalItens}</td><td>${fmtBRL(totalValor)}</td><td>100,0%</td></tr>
               </tbody>
             </table>
           </div>
@@ -1841,9 +1833,7 @@
           <h3 style="font-size:14px; color:var(--navy); margin-bottom:8px;">CANCELAMENTOS POR TIPO (MOTIVO LANÇADO)</h3>
           <div class="table-wrap" style="margin-bottom:18px;">
             <table>
-              <thead><tr>
-                <th>LOJA</th><th>TROCA</th><th>CLIENTE DESISTIU</th><th>FORA DO PADRÃO</th><th>NÃO IDENTIFICADO</th><th>TESTE DE SISTEMA</th><th>TOTAL</th>
-              </tr></thead>
+              <thead><tr><th>LOJA</th><th>TROCA</th><th>CLIENTE DESISTIU</th><th>FORA DO PADRÃO</th><th>NÃO IDENTIFICADO</th><th>TESTE DE SISTEMA</th><th>TOTAL</th></tr></thead>
               <tbody>${tipoRowsHtml}</tbody>
             </table>
           </div>
@@ -1857,14 +1847,8 @@
           </div>
 
           <div class="grid-form">
-            <div class="field span-2">
-              <label>Pontos de Atenção por Loja</label>
-              <textarea rows="3" placeholder="Registre ocorrências relevantes, rupturas de estoque ou falhas de preenchimento..."></textarea>
-            </div>
-            <div class="field span-2">
-              <label>Considerações Finais</label>
-              <textarea rows="3" placeholder="Plano de ação / devolutivas para a gerência das lojas..."></textarea>
-            </div>
+            <div class="field span-2"><label>Pontos de Atenção por Loja</label><textarea rows="3"></textarea></div>
+            <div class="field span-2"><label>Considerações Finais</label><textarea rows="3"></textarea></div>
           </div>
         `;
       } else {
@@ -1885,13 +1869,7 @@
         const descRows = Object.keys(grouped).sort().map(k => {
           const g = grouped[k];
           const p = g.venda > 0 ? ((g.desc / g.venda) * 100).toFixed(1).replace('.', ',') + '%' : '-';
-          return `<tr>
-            <td><strong>${k}</strong></td>
-            <td>${g.qtd}</td>
-            <td>${fmtBRL(g.venda)}</td>
-            <td>${fmtBRL(g.desc)}</td>
-            <td>${p}</td>
-          </tr>`;
+          return `<tr><td><strong>${k}</strong></td><td>${g.qtd}</td><td>${fmtBRL(g.venda)}</td><td>${fmtBRL(g.desc)}</td><td>${p}</td></tr>`;
         }).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted);">Sem descontos no período selecionado.</td></tr>`;
 
         const assinados = items.filter(x => x.ASSINADO_GERENCIA === 'SIM').length;
@@ -1910,9 +1888,7 @@
               <thead><tr><th>TIPO / CLIENTE</th><th>QTD</th><th>VLR. VENDA</th><th>VLR. DESC</th><th>% MÉDIO</th></tr></thead>
               <tbody>
                 ${descRows}
-                <tr class="total-row">
-                  <td>TOTAL</td><td>${items.length}</td><td>${fmtBRL(totVenda)}</td><td>${fmtBRL(totDesc)}</td><td>${pctGeral.toFixed(1).replace('.', ',')}%</td>
-                </tr>
+                <tr class="total-row"><td>TOTAL</td><td>${items.length}</td><td>${fmtBRL(totVenda)}</td><td>${fmtBRL(totDesc)}</td><td>${pctGeral.toFixed(1).replace('.', ',')}%</td></tr>
               </tbody>
             </table>
           </div>
@@ -1928,15 +1904,12 @@
             </div>
           </div>
 
-          <div class="field">
-            <label>Observações</label>
-            <textarea rows="2" placeholder="Observações gerais sobre descontos, cortesias, vouchers ou divergências..."></textarea>
-          </div>
+          <div class="field"><label>Observações</label><textarea rows="2"></textarea></div>
         `;
       }
     }
 
-    // ==================== COMPARATIVO EDITÁVEL & GRÁFICOS ====================
+    // ==================== COMPARATIVO & GRÁFICOS ====================
     function renderComparison() {
       const tipo = document.getElementById('comp_tipo').value;
       const loja = document.getElementById('comp_loja').value;
@@ -1956,53 +1929,26 @@
       const pctVar = valBase > 0 ? ((diff / valBase) * 100) : (valAtual > 0 ? 100 : 0);
 
       const lojasAlvo = loja === 'TODAS' ? LOJAS : [loja];
-      let lojaRows = '';
-      lojasAlvo.forEach(l => {
+      const lojaRows = lojasAlvo.map(l => {
         const vb = getVal(baseItems.filter(x => x.LOJA === l));
         const va = getVal(atualItems.filter(x => x.LOJA === l));
         const d = va - vb;
         const p = vb > 0 ? ((d / vb) * 100).toFixed(1).replace('.', ',') + '%' : '-';
         const cls = d > 0 ? 'badge-err' : (d < 0 ? 'badge-ok' : 'badge-info');
-        lojaRows += `<tr>
-          <td><strong>${l}</strong></td>
-          <td>${fmtBRL(vb)}</td>
-          <td>${fmtBRL(va)}</td>
-          <td>${d >= 0 ? '+' : ''}${fmtBRL(d)}</td>
-          <td><span class="badge ${cls}">${d > 0 ? '+' : ''}${p}</span></td>
-        </tr>`;
-      });
+        return `<tr><td><strong>${l}</strong></td><td>${fmtBRL(vb)}</td><td>${fmtBRL(va)}</td><td>${d >= 0 ? '+' : ''}${fmtBRL(d)}</td><td><span class="badge ${cls}">${d > 0 ? '+' : ''}${p}</span></td></tr>`;
+      }).join('');
 
       document.getElementById('comparisonOutput').innerHTML = `
         <div class="kpi-grid">
-          <div class="kpi-box">
-            <div class="kpi-label">Período Anterior (${fmtDateBR(bIni)} a ${fmtDateBR(bFim)})</div>
-            <div class="kpi-val">${fmtBRL(valBase)}</div>
-            <div class="kpi-sub">${baseItems.length} registro(s)</div>
-          </div>
-          <div class="kpi-box gold">
-            <div class="kpi-label">Período Atual (${fmtDateBR(aIni)} a ${fmtDateBR(aFim)})</div>
-            <div class="kpi-val">${fmtBRL(valAtual)}</div>
-            <div class="kpi-sub">${atualItems.length} registro(s)</div>
-          </div>
-          <div class="kpi-box ${diff <= 0 ? 'ok' : 'err'}">
-            <div class="kpi-label">Variação Absoluta (R$)</div>
-            <div class="kpi-val">${diff >= 0 ? '+' : ''}${fmtBRL(diff)}</div>
-            <div class="kpi-sub">${diff < 0 ? 'Redução no período atual' : 'Aumento no período atual'}</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Evolução (%)</div>
-            <div class="kpi-val">${pctVar >= 0 ? '+' : ''}${pctVar.toFixed(1).replace('.', ',')}%</div>
-            <div class="kpi-sub">Filtro: ${loja}</div>
-          </div>
+          <div class="kpi-box"><div class="kpi-label">Período Anterior (${fmtDateBR(bIni)} a ${fmtDateBR(bFim)})</div><div class="kpi-val">${fmtBRL(valBase)}</div><div class="kpi-sub">${baseItems.length} registro(s)</div></div>
+          <div class="kpi-box gold"><div class="kpi-label">Período Atual (${fmtDateBR(aIni)} a ${fmtDateBR(aFim)})</div><div class="kpi-val">${fmtBRL(valAtual)}</div><div class="kpi-sub">${atualItems.length} registro(s)</div></div>
+          <div class="kpi-box ${diff <= 0 ? 'ok' : 'err'}"><div class="kpi-label">Variação Absoluta (R$)</div><div class="kpi-val">${diff >= 0 ? '+' : ''}${fmtBRL(diff)}</div><div class="kpi-sub">${diff < 0 ? 'Redução no período atual' : 'Aumento no período atual'}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Evolução (%)</div><div class="kpi-val">${pctVar >= 0 ? '+' : ''}${pctVar.toFixed(1).replace('.', ',')}%</div><div class="kpi-sub">Filtro: ${loja}</div></div>
         </div>
-
         <div class="card">
           <div class="card-title" style="font-size:17px; margin-bottom:10px;">Comparativo por Loja</div>
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>LOJA</th><th>ANTERIOR (R$)</th><th>ATUAL (R$)</th><th>VARIAÇÃO (R$)</th><th>EVOLUÇÃO (%)</th></tr></thead>
-              <tbody>${lojaRows}</tbody>
-            </table>
+            <table><thead><tr><th>LOJA</th><th>ANTERIOR (R$)</th><th>ATUAL (R$)</th><th>VARIAÇÃO (R$)</th><th>EVOLUÇÃO (%)</th></tr></thead><tbody>${lojaRows}</tbody></table>
           </div>
         </div>
       `;
@@ -2016,26 +1962,19 @@
       const valField = tipo === 'cancelamentos' ? 'VALOR' : 'VLR_DESCONTO';
       const catField = tipo === 'cancelamentos' ? 'MOTIVO_REAL' : 'CLIENTE';
 
-      // 1. Valor por dia
       const byDay = {};
       items.forEach(r => {
         const d = String(r.DATA || '').slice(0, 10);
         byDay[d] = (byDay[d] || 0) + Number(r[valField] || 0);
       });
       const days = Object.keys(byDay).sort();
-
-      // 2. Valor por loja
       const byLoja = LOJAS.map(l => items.filter(x => x.LOJA === l).reduce((s, r) => s + Number(r[valField] || 0), 0));
-
-      // 3. Aderência assinatura por loja (%)
       const byAss = LOJAS.map(l => {
         const sub = items.filter(x => x.LOJA === l);
         if (!sub.length) return 0;
         const ok = sub.filter(x => (x.ASSINATURA_GERENCIA || x.ASSINADO_GERENCIA) === 'SIM').length;
         return Number(((ok / sub.length) * 100).toFixed(1));
       });
-
-      // 4. Top categorias
       const byCat = {};
       items.forEach(r => {
         const k = r[catField] || 'OUTROS';
@@ -2043,50 +1982,114 @@
       });
       const topCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
-      drawChart('chartValorDiario', 'line', days.map(fmtDateBR), [{
-        label: 'Valor (R$)',
-        data: days.map(d => byDay[d]),
-        borderColor: '#162E4D',
-        backgroundColor: 'rgba(194, 150, 40, 0.25)',
-        tension: 0.25,
-        fill: true
-      }]);
-
-      drawChart('chartPorLoja', 'bar', LOJAS, [{
-        label: 'Valor (R$)',
-        data: byLoja,
-        backgroundColor: ['#162E4D', '#C29628', '#2B547E', '#8C6D1F']
-      }]);
-
-      drawChart('chartAderencia', 'bar', LOJAS, [{
-        label: 'Assinatura Gerência (%)',
-        data: byAss,
-        backgroundColor: '#1E7A4B'
-      }]);
-
-      drawChart('chartTopCategorias', 'bar', topCats.map(x => x[0]), [{
-        label: 'Valor (R$)',
-        data: topCats.map(x => x[1]),
-        backgroundColor: '#C29628'
-      }]);
+      drawChart('chartValorDiario', 'line', days.map(fmtDateBR), [{ label: 'Valor (R$)', data: days.map(d => byDay[d]), borderColor: '#162E4D', backgroundColor: 'rgba(194, 150, 40, 0.25)', tension: 0.25, fill: true }]);
+      drawChart('chartPorLoja', 'bar', LOJAS, [{ label: 'Valor (R$)', data: byLoja, backgroundColor: ['#162E4D', '#C29628', '#2B547E', '#8C6D1F'] }]);
+      drawChart('chartAderencia', 'bar', LOJAS, [{ label: 'Assinatura (%)', data: byAss, backgroundColor: '#1E7A4B' }]);
+      drawChart('chartTopCategorias', 'bar', topCats.map(x => x[0]), [{ label: 'Valor (R$)', data: topCats.map(x => x[1]), backgroundColor: '#C29628' }]);
     }
 
     function drawChart(canvasId, type, labels, datasets) {
-      if (state.charts[canvasId]) {
-        state.charts[canvasId].destroy();
-      }
+      if (state.charts[canvasId]) state.charts[canvasId].destroy();
       const ctx = document.getElementById(canvasId).getContext('2d');
-      state.charts[canvasId] = new Chart(ctx, {
-        type,
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          plugins: { legend: { display: false } }
-        }
-      });
+      state.charts[canvasId] = new Chart(ctx, { type, data: { labels, datasets }, options: { responsive: true, plugins: { legend: { display: false } } } });
     }
 
-    // ==================== BASE & AUDITORIA ====================
+    // ==================== PROGRAMA DE PONTUAÇÃO TRIMESTRAL ====================
+    function getQuarterRange(year, tri) {
+      const y = Number(year);
+      if (tri === 'T1') return { ini: `${y}-01-01`, fim: `${y}-03-31`, label: `1º Trimestre / ${y} (Jan–Mar)` };
+      if (tri === 'T2') return { ini: `${y}-04-01`, fim: `${y}-06-30`, label: `2º Trimestre / ${y} (Abr–Jun)` };
+      if (tri === 'T3') return { ini: `${y}-07-01`, fim: `${y}-09-30`, label: `3º Trimestre / ${y} (Jul–Set)` };
+      return { ini: `${y}-10-01`, fim: `${y}-12-31`, label: `4º Trimestre / ${y} (Out–Dez)` };
+    }
+
+    function renderQuarterlyScoreboard() {
+      const ano = document.getElementById('prem_ano').value;
+      const tri = document.getElementById('prem_tri').value;
+      const wAss = Number(document.getElementById('w_assinatura').value || 0);
+      const wId = Number(document.getElementById('w_identificacao').value || 0);
+      const wConf = Number(document.getElementById('w_conformidade').value || 0);
+      const totalPesos = Math.max(1, wAss + wId + wConf);
+
+      const qRange = getQuarterRange(ano, tri);
+      const cTrim = filterByRangeAndLoja(state.cancelamentos, qRange.ini, qRange.fim, 'TODAS');
+      const dTrim = filterByRangeAndLoja(state.descontos, qRange.ini, qRange.fim, 'TODAS');
+
+      const scoreRows = LOJAS.map(loja => {
+        const cLoja = cTrim.filter(r => r.LOJA === loja);
+        const dLoja = dTrim.filter(r => r.LOJA === loja);
+        const totalRegs = cLoja.length + dLoja.length;
+
+        const assOk = cLoja.filter(r => r.ASSINATURA_GERENCIA === 'SIM').length +
+                      dLoja.filter(r => r.ASSINADO_GERENCIA === 'SIM').length;
+        const pctAss = totalRegs > 0 ? (assOk / totalRegs) : 1;
+
+        const idOk = cLoja.filter(r => r.IDENTIFICADO_CORRETAMENTE === 'SIM').length +
+                     dLoja.filter(r => String(r.CLIENTE || '').toUpperCase() !== 'NÃO IDENTIFICADO').length;
+        const pctId = totalRegs > 0 ? (idOk / totalRegs) : 1;
+
+        // Conformidade: sem motivo "NÃO IDENTIFICADO" em cancelamentos, sem desconto "LOJISTA" proibido, e sem "NÃO IDENTIFICADO" em descontos
+        const falhasConformidade = cLoja.filter(r => r.MOTIVO_REAL === 'NÃO IDENTIFICADO' || r.MOTIVO_LANCADO === 'NÃO IDENTIFICADO').length +
+                                    dLoja.filter(r => String(r.CLIENTE || '').toUpperCase().includes('LOJISTA') || String(r.CLIENTE || '').toUpperCase() === 'NÃO IDENTIFICADO').length;
+        const pctConf = totalRegs > 0 ? Math.max(0, 1 - (falhasConformidade / totalRegs)) : 1;
+
+        const ptsAss = (pctAss * wAss * 100) / totalPesos;
+        const ptsId = (pctId * wId * 100) / totalPesos;
+        const ptsConf = (pctConf * wConf * 100) / totalPesos;
+        const pontuacaoFinal = Number((ptsAss + ptsId + ptsConf).toFixed(1));
+
+        return {
+          loja,
+          totalRegs,
+          pctAss: (pctAss * 100).toFixed(1),
+          pctId: (pctId * 100).toFixed(1),
+          pctConf: (pctConf * 100).toFixed(1),
+          pontuacaoFinal
+        };
+      }).sort((a, b) => b.pontuacaoFinal - a.pontuacaoFinal);
+
+      const rankingHtml = scoreRows.map((row, idx) => {
+        const medal = idx === 0 ? '<span class="badge badge-gold">1º Lugar • Destaque</span>' :
+                      idx === 1 ? '<span class="badge badge-info">2º Lugar</span>' :
+                      `<span class="badge">${idx + 1}º Lugar</span>`;
+        return `<tr>
+          <td>${medal}</td>
+          <td><strong>${row.loja}</strong></td>
+          <td>${row.totalRegs}</td>
+          <td>${row.pctAss.replace('.', ',')}%</td>
+          <td>${row.pctId.replace('.', ',')}%</td>
+          <td>${row.pctConf.replace('.', ',')}%</td>
+          <td><strong style="font-size:15px; color:var(--navy);">${row.pontuacaoFinal.toFixed(1).replace('.', ',')} pts</strong></td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('quarterlyScoreboardContent').innerHTML = `
+        <div class="report-banner">
+          <div>
+            <h2>RANKING DE PREMIAÇÃO TRIMESTRAL — DE ALÉM-MAR</h2>
+            <div class="card-subtitle">Ciclo: <strong>${qRange.label}</strong> • Escala máxima: <strong>100,0 pontos</strong> (Pesos: Assinatura ${wAss} / Identificação ${wId} / Conformidade ${wConf})</div>
+          </div>
+          <span class="badge badge-gold">Ciclo Trimestral</span>
+        </div>
+
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>POSIÇÃO</th><th>LOJA</th><th>LANÇAMENTOS</th><th>ASSINATURA GERÊNCIA</th><th>IDENTIFICAÇÃO CORRETA</th><th>CONFORMIDADE</th><th>PONTUAÇÃO TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>${rankingHtml}</tbody>
+          </table>
+        </div>
+
+        <div class="card-subtitle">
+          * Regras de cálculo: <strong>Assinatura Gerência</strong> mede % de lançamentos assinados; <strong>Identificação Correta</strong> mede % de cancelamentos bem identificados e descontos identificados; <strong>Conformidade</strong> penaliza registros sem motivo/cliente identificado ou uso indevido de desconto de lojista no trimestre.
+        </div>
+      `;
+    }
+
+    // ==================== BASE, AUDITORIA & PDF ====================
     function renderAuditTable() {
       const ds = document.getElementById('aud_dataset').value;
       const loja = document.getElementById('aud_loja').value;
@@ -2094,14 +2097,11 @@
       const busca = document.getElementById('aud_busca').value.trim().toUpperCase();
       const container = document.getElementById('auditTableContainer');
 
-      let list = (ds === 'cancelamentos' ? state.cancelamentos : state.descontos).filter(r => {
+      const list = (ds === 'cancelamentos' ? state.cancelamentos : state.descontos).filter(r => {
         if (loja !== 'TODAS' && r.LOJA !== loja) return false;
         const flagAss = r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO';
         if (ass !== 'TODAS' && flagAss !== ass) return false;
-        if (busca) {
-          const blob = JSON.stringify(r).toUpperCase();
-          if (!blob.includes(busca)) return false;
-        }
+        if (busca && !JSON.stringify(r).toUpperCase().includes(busca)) return false;
         return true;
       });
 
@@ -2112,46 +2112,47 @@
 
       if (ds === 'cancelamentos') {
         let html = `<table><thead><tr>
-          <th>Loja</th><th>Data</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>Motivo Lançado</th><th>Motivo Real</th><th>Identif.?</th><th>Assin.</th><th>Complemento</th><th>Ação</th>
+          <th>Loja</th><th>Data</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>Motivo Lançado</th><th>Motivo Real</th><th>Identif.?</th><th>Assin.</th><th>Complemento</th><th class="no-print">Ação</th>
         </tr></thead><tbody>`;
         list.forEach(r => {
           html += `<tr>
-            <td><strong>${r.LOJA}</strong></td>
-            <td>${fmtDateBR(r.DATA)}</td>
-            <td>${r.PRODUTO}</td>
-            <td>${r.QTD_CANCELADA}</td>
-            <td>${fmtBRL(r.VALOR)}</td>
-            <td>${r.MOTIVO_LANCADO}</td>
-            <td>${r.MOTIVO_REAL}</td>
-            <td>${r.IDENTIFICADO_CORRETAMENTE}</td>
+            <td><strong>${r.LOJA}</strong></td><td>${fmtDateBR(r.DATA)}</td><td>${r.PRODUTO}</td><td>${r.QTD_CANCELADA}</td>
+            <td>${fmtBRL(r.VALOR)}</td><td>${r.MOTIVO_LANCADO}</td><td>${r.MOTIVO_REAL}</td><td>${r.IDENTIFICADO_CORRETAMENTE}</td>
             <td><span class="badge ${r.ASSINATURA_GERENCIA === 'SIM' ? 'badge-ok' : 'badge-warn'}">${r.ASSINATURA_GERENCIA}</span></td>
             <td>${r.COMPLEMENTO || ''}</td>
-            <td><button class="btn btn-danger" onclick="deleteItem('cancelamentos', '${r.ID}')">Excluir</button></td>
+            <td class="no-print"><button class="btn btn-danger" onclick="deleteItem('cancelamentos', '${r.ID}')">Excluir</button></td>
           </tr>`;
         });
         html += '</tbody></table>';
         container.innerHTML = html;
       } else {
         let html = `<table><thead><tr>
-          <th>Loja</th><th>Data</th><th>Cliente / Tipo</th><th>Vlr. Venda</th><th>%</th><th>Vlr. Desconto</th><th>Vlr. Final</th><th>Assin.</th><th>Obs</th><th>Ação</th>
+          <th>Loja</th><th>Data</th><th>Cliente / Tipo</th><th>Vlr. Venda</th><th>%</th><th>Vlr. Desconto</th><th>Vlr. Final</th><th>Assin.</th><th>Obs</th><th class="no-print">Ação</th>
         </tr></thead><tbody>`;
         list.forEach(r => {
           html += `<tr>
-            <td><strong>${r.LOJA}</strong></td>
-            <td>${fmtDateBR(r.DATA)}</td>
-            <td><strong>${r.CLIENTE}</strong></td>
-            <td>${fmtBRL(r.VLR_VENDA)}</td>
-            <td>${fmtPct(r.PERCENTUAL)}</td>
-            <td>${fmtBRL(r.VLR_DESCONTO)}</td>
-            <td>${fmtBRL(r.VLR_FINAL)}</td>
+            <td><strong>${r.LOJA}</strong></td><td>${fmtDateBR(r.DATA)}</td><td><strong>${r.CLIENTE}</strong></td>
+            <td>${fmtBRL(r.VLR_VENDA)}</td><td>${fmtPct(r.PERCENTUAL)}</td><td>${fmtBRL(r.VLR_DESCONTO)}</td><td>${fmtBRL(r.VLR_FINAL)}</td>
             <td><span class="badge ${r.ASSINADO_GERENCIA === 'SIM' ? 'badge-ok' : 'badge-warn'}">${r.ASSINADO_GERENCIA}</span></td>
             <td>${r.OBS || ''}</td>
-            <td><button class="btn btn-danger" onclick="deleteItem('descontos', '${r.ID}')">Excluir</button></td>
+            <td class="no-print"><button class="btn btn-danger" onclick="deleteItem('descontos', '${r.ID}')">Excluir</button></td>
           </tr>`;
         });
         html += '</tbody></table>';
         container.innerHTML = html;
       }
+    }
+
+    function printAuditPDF() {
+      const ds = document.getElementById('aud_dataset').value.toUpperCase();
+      const loja = document.getElementById('aud_loja').value;
+      const ass = document.getElementById('aud_assinatura').value;
+      const meta = document.getElementById('auditPrintMeta');
+      const header = document.getElementById('auditPrintHeader');
+      meta.textContent = `Tabela: ${ds} | Loja: ${loja} | Assinatura: ${ass} | Emitido em: ${new Date().toLocaleString('pt-BR')}`;
+      header.style.display = 'block';
+      window.print();
+      setTimeout(() => { header.style.display = 'none'; }, 500);
     }
 
     async function deleteItem(dataset, id) {
@@ -2171,10 +2172,7 @@
     function exportCurrentBaseCSV() {
       const ds = document.getElementById('aud_dataset').value;
       const rows = ds === 'cancelamentos' ? state.cancelamentos : state.descontos;
-      if (!rows.length) {
-        showToast('Não há dados para exportar.');
-        return;
-      }
+      if (!rows.length) { showToast('Não há dados para exportar.'); return; }
       const headers = Object.keys(rows[0]);
       const csvLines = [
         headers.join(';'),
@@ -2184,7 +2182,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `alemmar_${ds}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `alemmar_auditoria_${ds}_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -2194,12 +2192,14 @@
         { ID: 'C-101', LOJA: 'RV', DATA: '2026-12-04', MOTIVO_LANCADO: 'CLIENTE DESISTIU', COMPLEMENTO: 'NAO QUIS', PRODUTO: 'PASTEL DE NATA', QTD_CANCELADA: 1, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'CLIENTE DESISTIU', VALOR: 14.90 },
         { ID: 'C-102', LOJA: 'RV', DATA: '2026-12-05', MOTIVO_LANCADO: 'TROCA', COMPLEMENTO: 'ERRADO', PRODUTO: 'COMBO QUEIJO QUENTE', QTD_CANCELADA: 1, ASSINATURA_GERENCIA: 'NÃO', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'TROCA', VALOR: 0.00 },
         { ID: 'C-103', LOJA: 'BARRA', DATA: '2026-11-15', MOTIVO_LANCADO: 'FORA DO PADRÃO', COMPLEMENTO: 'ACABOU DESCAFEINADO', PRODUTO: 'CAFÉ DESCAFEINADO', QTD_CANCELADA: 2, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'FORA DO PADRÃO', VALOR: 23.80 },
-        { ID: 'C-104', LOJA: 'SDB', DATA: '2026-11-12', MOTIVO_LANCADO: 'TESTE DE SISTEMA', COMPLEMENTO: 'MOINHO DO CAFÉ DEU PANE', PRODUTO: 'CAPPUCCINO BRASIL', QTD_CANCELADA: 1, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'TESTE DE SISTEMA', VALOR: 15.90 }
+        { ID: 'C-104', LOJA: 'SDB', DATA: '2026-11-12', MOTIVO_LANCADO: 'TESTE DE SISTEMA', COMPLEMENTO: 'MOINHO DO CAFÉ DEU PANE', PRODUTO: 'CAPPUCCINO BRASIL', QTD_CANCELADA: 1, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'TESTE DE SISTEMA', VALOR: 15.90 },
+        { ID: 'C-105', LOJA: 'PSB', DATA: '2026-11-01', MOTIVO_LANCADO: 'CLIENTE DESISTIU', COMPLEMENTO: 'CRIANÇA LANÇOU KIT', PRODUTO: 'KIT PASTEL DE NATA', QTD_CANCELADA: 60, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'CLIENTE DESISTIU', VALOR: 4674.00 }
       ];
       state.descontos = [
         { ID: 'D-201', LOJA: 'RV', DATA: '2026-12-02', VLR_VENDA: 260.26, PERCENTUAL: 0.99, VLR_DESCONTO: 257.65, VLR_FINAL: 2.61, CLIENTE: 'CORTESIA (OUTROS)', ASSINADO_GERENCIA: 'NÃO', OBS: 'REUNIO' },
         { ID: 'D-202', LOJA: 'RV', DATA: '2026-12-02', VLR_VENDA: 29.90, PERCENTUAL: 0.2197, VLR_DESCONTO: 6.57, VLR_FINAL: 23.33, CLIENTE: 'FUNCIONÁRIO', ASSINADO_GERENCIA: 'SIM', OBS: '' },
-        { ID: 'D-203', LOJA: 'SDB', DATA: '2026-11-16', VLR_VENDA: 143.60, PERCENTUAL: 0.50, VLR_DESCONTO: 71.86, VLR_FINAL: 71.74, CLIENTE: 'CLIENTE ESTRELA 50%', ASSINADO_GERENCIA: 'SIM', OBS: '' }
+        { ID: 'D-203', LOJA: 'SDB', DATA: '2026-11-16', VLR_VENDA: 143.60, PERCENTUAL: 0.50, VLR_DESCONTO: 71.86, VLR_FINAL: 71.74, CLIENTE: 'CLIENTE ESTRELA 50%', ASSINADO_GERENCIA: 'SIM', OBS: '' },
+        { ID: 'D-204', LOJA: 'PSB', DATA: '2026-11-15', VLR_VENDA: 116.16, PERCENTUAL: 0.50, VLR_DESCONTO: 58.08, VLR_FINAL: 58.08, CLIENTE: 'SÓCIO NATALIA', ASSINADO_GERENCIA: 'SIM', OBS: '' }
       ];
       saveLocalState();
       closeConfigModal();
@@ -2207,13 +2207,10 @@
       showToast('Dados de exemplo carregados.');
     }
 
-    // BOOT
     initSelects();
     loadLocalState();
     renderRecentRecords();
-    if (state.apiUrl) {
-      syncFromSheets();
-    }
+    if (state.apiUrl) syncFromSheets();
   </script>
 </body>
 </html>
