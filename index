@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>De Além-Mar — Gestão de Cancelamentos e Descontos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #162E4D;
+      --navy-dark: #0E1F35;
+      --navy-soft: #EBF0F6;
+      --gold: #C29628;
+      --gold-light: #F7F0DC;
+      --cream: #FAF8F4;
+      --surface: #FFFFFF;
+      --border: #E2DDD3;
+      --text: #1B2430;
+      --muted: #647082;
+      --success: #1E7A4B;
+      --success-bg: #E7F5EE;
+      --danger: #B42318;
+      --danger-bg: #FEF3F2;
+      --warn: #B54708;
+      --warn-bg: #FFFAEB;
+      --radius: 12px;
+      --shadow: 0 4px 18px rgba(22, 46, 77, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--cream);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* HEADER DE ALÉM-MAR */
+    .topbar {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+      color: #fff;
+      border-bottom: 3px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 16px rgba(14, 31, 53, 0.16);
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-emblem {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold);
+      background: rgba(255, 255, 255, 0.06);
+      display: grid;
+      place-items: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      line-height: 1.05;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      color: #E7D49B;
+      font-style: italic;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-tab {
+      background: rgba(255, 255, 255, 0.08);
+      color: #E8EEF5;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .nav-tab.active {
+      background: var(--gold);
+      color: var(--navy-dark);
+      border-color: var(--gold);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #F59E0B;
+    }
+    .dot.ok { background: #34D399; }
+    .dot.err { background: #F87171; }
+
+    /* CONTAINER */
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* CARDS E SEÇÕES */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* CAMPOS COMPACTOS (AGRUPADOS PARA EVITAR ERROS) */
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.span-2 {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 640px) {
+      .field.span-2 { grid-column: span 1; }
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--navy);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #CBD2DC;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: #FFF;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(22, 46, 77, 0.1);
+    }
+
+    input[readonly] {
+      background: #F4F6F9;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* BOTÕES */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--navy-dark); }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--navy-dark);
+    }
+    .btn-gold:hover { filter: brightness(0.95); }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--navy);
+      border-color: #CBD2DC;
+    }
+    .btn-outline:hover { background: var(--navy-soft); }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #FECDCA;
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--navy-soft);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    /* DROPZONE 3LM */
+    .dropzone {
+      border: 2px dashed #9FB3C8;
+      background: #F8FAFC;
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: center;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--gold);
+      background: var(--gold-light);
+    }
+
+    .dropzone strong {
+      color: var(--navy);
+      font-size: 14px;
+    }
+
+    /* TABELAS */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 10px;
+      white-space: nowrap;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #ECE8E0;
+      vertical-align: middle;
+    }
+
+    tr:nth-child(even) td {
+      background: #FCFBF8;
+    }
+
+    tr.row-missing td {
+      background: var(--warn-bg);
+    }
+
+    tr.row-matched td {
+      background: #F4FBF7;
+    }
+
+    tr.total-row td {
+      background: var(--navy-soft);
+      font-weight: 700;
+      color: var(--navy);
+      border-top: 2px solid var(--navy);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-err { background: var(--danger-bg); color: var(--danger); }
+    .badge-info { background: var(--navy-soft); color: var(--navy); }
+
+    /* KPIs & CHARTS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+
+    .kpi-box.gold { border-left-color: var(--gold); }
+    .kpi-box.ok { border-left-color: var(--success); }
+    .kpi-box.err { border-left-color: var(--danger); }
+
+    .kpi-label { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 20px; font-weight: 700; color: var(--navy); margin-top: 3px; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    /* RELATÓRIO IMPRIMÍVEL */
+    .report-sheet {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .report-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .report-banner h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      color: var(--navy);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--navy-dark);
+      color: #fff;
+      border-left: 4px solid var(--gold);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      z-index: 999;
+      display: none;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 31, 53, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    @media print {
+      .topbar, .no-print, .toast, .modal-backdrop { display: none !important; }
+      body { background: #fff; }
+      .container { padding: 0; max-width: 100%; }
+      .card, .report-sheet { border: none; box-shadow: none; padding: 0; }
+      th { background: #162E4D !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-emblem">AM</div>
+        <div>
+          <div class="brand-title">DE ALÉM-MAR</div>
+          <div class="brand-sub">Confeitaria Portuguesa • Auditoria &amp; Relatórios</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Navegação principal">
+        <button class="nav-tab active" data-view="lancamento">Lançamento &amp; 3LM</button>
+        <button class="nav-tab" data-view="relatorio">Relatório Semanal</button>
+        <button class="nav-tab" data-view="comparativo">Evolução &amp; Comparativos</button>
+        <button class="nav-tab" data-view="base">Base &amp; Auditoria</button>
+      </nav>
+
+      <div class="sync-pill" id="syncPill" title="Clique para configurar a URL do Google Apps Script ou sincronizar">
+        <span class="dot" id="syncDot"></span>
+        <span id="syncText">Modo Local (Configurar URL)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== ABA 1: LANÇAMENTO & IMPORTADOR 3LM ==================== -->
+    <section id="view-lancamento" class="view active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Lançamento Diário de Comandas</div>
+            <div class="card-subtitle">Campos agrupados para lançamento rápido das comandas físicas (RV, PSB, BARRA e SDB)</div>
+          </div>
+          <div class="segmented" role="group">
+            <button class="seg-btn active" id="modeCancelBtn" onclick="setEntryMode('cancelamento')">Cancelamentos</button>
+            <button class="seg-btn" id="modeDescBtn" onclick="setEntryMode('desconto')">Descontos</button>
+          </div>
+        </div>
+
+        <!-- FORMULÁRIO CANCELAMENTOS -->
+        <form id="formCancelamento" class="grid-form" onsubmit="submitCancelamento(event)">
+          <div class="field">
+            <label for="c_loja">Loja</label>
+            <select id="c_loja" required>
+              <option value="RV">RV (Rio Vermelho)</option>
+              <option value="PSB">PSB (Parque Shopping)</option>
+              <option value="BARRA">BARRA (Shopping Barra)</option>
+              <option value="SDB">SDB (Shopping da Bahia)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="c_data">Data</label>
+            <input type="date" id="c_data" required />
+          </div>
+          <div class="field">
+            <label for="c_motivo">Motivo Lançado</label>
+            <select id="c_motivo" required onchange="syncMotivoRealAutomatico()"></select>
+          </div>
+          <div class="field">
+            <label for="c_qtd">QTD Cancelada</label>
+            <input type="number" id="c_qtd" min="1" step="1" value="1" required />
+          </div>
+          <div class="field">
+            <label for="c_valor">Valor (R$)</label>
+            <input type="number" id="c_valor" min="0" step="0.01" placeholder="0,00" required />
+          </div>
+          <div class="field">
+            <label for="c_assinatura">Assinatura Gerência</label>
+            <select id="c_assinatura">
+              <option value="SIM">SIM</option>
+              <option value="NÃO">NÃO</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="c_identificado">Identificado Corretamente?</label>
+            <select id="c_identificado" onchange="syncMotivoRealAutomatico()">
+              <option value="SIM">SIM</option>
+              <option value="NÃO">NÃO</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="c_motivo_real">Motivo Real</label>
+            <select id="c_motivo_real"></select>
+          </div>
+          <div class="field span-2">
+            <label for="c_produto">Produto</label>
+            <input type="text" id="c_produto" placeholder="Ex.: PASTEL DE NATA, CAFÉ ESPRESSO SIMPLES..." required />
+          </div>
+          <div class="field span-2">
+            <label for="c_complemento">Complemento</label>
+            <input type="text" id="c_complemento" placeholder="Ex.: TROCOU POR KIT, NÃO QUIS ESPERAR, FALTA DE GELO..." />
+          </div>
+          <div class="field">
+            <button type="submit" class="btn btn-primary">Salvar Cancelamento</button>
+          </div>
+        </form>
+
+        <!-- FORMULÁRIO DESCONTOS -->
+        <form id="formDesconto" class="grid-form" style="display:none;" onsubmit="submitDesconto(event)">
+          <div class="field">
+            <label for="d_loja">Loja</label>
+            <select id="d_loja" required>
+              <option value="RV">RV (Rio Vermelho)</option>
+              <option value="PSB">PSB (Parque Shopping)</option>
+              <option value="BARRA">BARRA (Shopping Barra)</option>
+              <option value="SDB">SDB (Shopping da Bahia)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="d_data">Data</label>
+            <input type="date" id="d_data" required />
+          </div>
+          <div class="field">
+            <label for="d_vlr_venda">Vlr. Venda (R$)</label>
+            <input type="number" id="d_vlr_venda" min="0" step="0.01" oninput="calcDescontoFields('venda')" required />
+          </div>
+          <div class="field">
+            <label for="d_vlr_desc">Vlr. Desconto (R$)</label>
+            <input type="number" id="d_vlr_desc" min="0" step="0.01" oninput="calcDescontoFields('desc')" required />
+          </div>
+          <div class="field">
+            <label for="d_percentual">Percentual (%)</label>
+            <input type="number" id="d_percentual" min="0" max="100" step="0.01" oninput="calcDescontoFields('pct')" required />
+          </div>
+          <div class="field">
+            <label for="d_vlr_final">Vlr. Final (R$)</label>
+            <input type="number" id="d_vlr_final" min="0" step="0.01" readonly />
+          </div>
+          <div class="field span-2">
+            <label for="d_cliente">Cliente / Tipo Desconto</label>
+            <select id="d_cliente" required></select>
+          </div>
+          <div class="field">
+            <label for="d_assinado">Assinado pela Gerência</label>
+            <select id="d_assinado">
+              <option value="SIM">SIM</option>
+              <option value="NÃO">NÃO</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="d_obs">Obs / Complemento</label>
+            <input type="text" id="d_obs" placeholder="Ex.: nome do cliente, influencer, combo, observação..." />
+          </div>
+          <div class="field">
+            <button type="submit" class="btn btn-primary">Salvar Desconto</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- IMPORTADOR & CRUZAMENTO COM RELATÓRIO 3LM -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Importador &amp; Cruzamento com Relatório 3LM</div>
+            <div class="card-subtitle">
+              Lê PDFs do 3LM (Cancelamentos ou Descontos Analíticos), soma <strong>100000 TAXA DE SERVICO</strong> ao Vlr. Venda, sugere o tipo de desconto pelo percentual/complemento e cruza com as comandas já lançadas.
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="importTipoForcado" style="width:auto;">
+              <option value="auto">Detectar Tipo Automaticamente</option>
+              <option value="cancelamento">Forçar: Relatório de Cancelamentos</option>
+              <option value="desconto">Forçar: Relatório de Descontos (Backup)</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="clearImportPreview()">Limpar Grade</button>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone3lm" onclick="document.getElementById('pdf3lmInput').click()">
+          <input type="file" id="pdf3lmInput" accept=".pdf,.txt,.csv" style="display:none;" onchange="handleFileUpload(event)" />
+          <strong>Clique aqui ou arraste o PDF exportado do 3LM</strong>
+          <div class="card-subtitle" style="margin-top:4px;">
+            Suporta <em>Relatório de Acessos/Cancelamentos</em> e <em>Relatório de Descontos Analíticos (Backup)</em>
+          </div>
+        </div>
+
+        <div id="importPreviewArea" style="display:none; margin-top:16px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+            <div id="importSummaryBadges" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="selectMissingOnly(true)">Marcar Só Faltantes</button>
+              <button class="btn btn-outline btn-sm" onclick="selectMissingOnly(false)">Marcar Todos</button>
+              <button class="btn btn-success btn-sm" onclick="confirmImportSelected()">Importar Selecionados para a Base</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="importTableContainer"></div>
+        </div>
+      </div>
+
+      <!-- LANÇAMENTOS RECENTES -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Últimos Lançamentos na Base</div>
+            <div class="card-subtitle">Conferência rápida dos registros mais recentes</div>
+          </div>
+        </div>
+        <div class="table-wrap" id="recentRecordsTable"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: RELATÓRIO SEMANAL ==================== -->
+    <section id="view-relatorio" class="view">
+      <div class="card no-print">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Filtros do Relatório Semanal</div>
+            <div class="card-subtitle">Gere a visão gerencial por período e loja e exporte em PDF / Impressão A4</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="window.print()">Imprimir / Gerar PDF</button>
+          </div>
+        </div>
+
+        <div class="grid-form">
+          <div class="field">
+            <label for="rep_tipo">Tipo de Relatório</label>
+            <select id="rep_tipo" onchange="renderWeeklyReport()">
+              <option value="cancelamentos">Relatório de Cancelamentos</option>
+              <option value="descontos">Relatório Consolidado de Descontos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rep_loja">Loja</label>
+            <select id="rep_loja" onchange="renderWeeklyReport()">
+              <option value="TODAS">Todas as Lojas (RV, PSB, BARRA, SDB)</option>
+              <option value="RV">RV — Rio Vermelho</option>
+              <option value="PSB">PSB — Parque Shopping</option>
+              <option value="BARRA">BARRA — Shopping Barra</option>
+              <option value="SDB">SDB — Shopping da Bahia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rep_ini">Data Início</label>
+            <input type="date" id="rep_ini" onchange="renderWeeklyReport()" />
+          </div>
+          <div class="field">
+            <label for="rep_fim">Data Fim</label>
+            <input type="date" id="rep_fim" onchange="renderWeeklyReport()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="report-sheet" id="weeklyReportContent"></div>
+    </section>
+
+    <!-- ==================== ABA 3: EVOLUÇÃO & COMPARATIVOS ==================== -->
+    <section id="view-comparativo" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Comparativo Editável entre Períodos &amp; Evolução</div>
+            <div class="card-subtitle">Compare livremente quaisquer dois intervalos de datas para avaliar variação de valor, quantidade e aderência</div>
+          </div>
+        </div>
+
+        <div class="grid-form">
+          <div class="field">
+            <label for="comp_tipo">Indicador</label>
+            <select id="comp_tipo" onchange="renderComparison()">
+              <option value="cancelamentos">Cancelamentos (Valor R$ / Qtd)</option>
+              <option value="descontos">Descontos (Vlr. Desconto R$ / Vlr. Venda)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="comp_loja">Loja</label>
+            <select id="comp_loja" onchange="renderComparison()">
+              <option value="TODAS">Todas as Lojas</option>
+              <option value="RV">RV</option>
+              <option value="PSB">PSB</option>
+              <option value="BARRA">BARRA</option>
+              <option value="SDB">SDB</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="comp_base_ini">Período Anterior — Início</label>
+            <input type="date" id="comp_base_ini" onchange="renderComparison()" />
+          </div>
+          <div class="field">
+            <label for="comp_base_fim">Período Anterior — Fim</label>
+            <input type="date" id="comp_base_fim" onchange="renderComparison()" />
+          </div>
+          <div class="field">
+            <label for="comp_atual_ini">Período Atual — Início</label>
+            <input type="date" id="comp_atual_ini" onchange="renderComparison()" />
+          </div>
+          <div class="field">
+            <label for="comp_atual_fim">Período Atual — Fim</label>
+            <input type="date" id="comp_atual_fim" onchange="renderComparison()" />
+          </div>
+        </div>
+      </div>
+
+      <div id="comparisonOutput"></div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="card-title" style="font-size:17px; margin-bottom:8px;">Evolução Diária — Valor (R$)</div>
+          <canvas id="chartValorDiario" height="190"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-title" style="font-size:17px; margin-bottom:8px;">Distribuição por Loja (R$)</div>
+          <canvas id="chartPorLoja" height="190"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-title" style="font-size:17px; margin-bottom:8px;">Aderência: Assinatura Gerência (%)</div>
+          <canvas id="chartAderencia" height="190"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-title" style="font-size:17px; margin-bottom:8px;">Top Categorias / Motivos (R$)</div>
+          <canvas id="chartTopCategorias" height="190"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 4: BASE & AUDITORIA ==================== -->
+    <section id="view-base" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Base de Dados &amp; Auditoria</div>
+            <div class="card-subtitle">Filtre pendências de assinatura, erros de identificação ou exporte para CSV</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="exportCurrentBaseCSV()">Exportar CSV</button>
+          </div>
+        </div>
+
+        <div class="grid-form" style="margin-bottom:14px;">
+          <div class="field">
+            <label for="aud_dataset">Tabela</label>
+            <select id="aud_dataset" onchange="renderAuditTable()">
+              <option value="cancelamentos">Cancelamentos</option>
+              <option value="descontos">Descontos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="aud_loja">Loja</label>
+            <select id="aud_loja" onchange="renderAuditTable()">
+              <option value="TODAS">Todas</option>
+              <option value="RV">RV</option>
+              <option value="PSB">PSB</option>
+              <option value="BARRA">BARRA</option>
+              <option value="SDB">SDB</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="aud_assinatura">Assinatura Gerência</label>
+            <select id="aud_assinatura" onchange="renderAuditTable()">
+              <option value="TODAS">Todas</option>
+              <option value="SIM">SIM</option>
+              <option value="NÃO">NÃO (Pendente)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="aud_busca">Busca Livre</label>
+            <input type="text" id="aud_busca" placeholder="Produto, cliente, obs, motivo..." oninput="renderAuditTable()" />
+          </div>
+        </div>
+
+        <div class="table-wrap" id="auditTableContainer"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL CONFIGURAÇÃO APPS SCRIPT -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal-box">
+      <div class="card-header">
+        <div class="card-title">Conexão com Google Sheets (Apps Script)</div>
+        <button class="btn btn-outline btn-sm" onclick="closeConfigModal()">Fechar</button>
+      </div>
+      <p class="card-subtitle" style="margin-bottom:12px;">
+        Cole a URL do Web App publicado no Google Apps Script para sincronizar lançamentos em tempo real com a planilha. Se deixar vazio, o sistema funciona localmente no navegador.
+      </p>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="apiUrlInput">URL do Aplicativo Web (Apps Script)</label>
+        <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="loadSampleDemoData()">Carregar Dados de Exemplo</button>
+        <button class="btn btn-primary" onclick="saveApiUrlAndSync()">Salvar e Sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const LOJAS = ['RV', 'PSB', 'BARRA', 'SDB'];
+    const MOTIVOS_CANCELAMENTO = [
+      'TROCA',
+      'CLIENTE DESISTIU',
+      'FORA DO PADRÃO',
+      'NÃO IDENTIFICADO',
+      'TESTE DE SISTEMA',
+      'TREINAMENTO ATENDENTE'
+    ];
+
+    // Guia oficial de Descontos (Percentual/Valor de referência + Tipo)
+    const TIPOS_DESCONTO = [
+      { nome: 'BLACK FRIDAY', pct: 50, fixedVoucher: null },
+      { nome: 'CLIENTE ESTRELA 10%', pct: 10, fixedVoucher: null },
+      { nome: 'CLIENTE ESTRELA 20%', pct: 20, fixedVoucher: null },
+      { nome: 'CLIENTE ESTRELA 30%', pct: 30, fixedVoucher: null },
+      { nome: 'CLIENTE ESTRELA 40%', pct: 40, fixedVoucher: null },
+      { nome: 'CLIENTE ESTRELA 50%', pct: 50, fixedVoucher: null },
+      { nome: 'CORTESIA (OUTROS)', pct: 99, fixedVoucher: null },
+      { nome: 'CORTESIA ANIVERSÁRIO', pct: 99, fixedVoucher: null },
+      { nome: 'DEGUSTAÇÃO (99%)', pct: 99, fixedVoucher: null },
+      { nome: 'DRINK', pct: 99, fixedVoucher: null },
+      { nome: 'FUNCIONÁRIO', pct: 20, fixedVoucher: null },
+      { nome: 'IRMÃO DE JAMIL', pct: 20, fixedVoucher: null },
+      { nome: 'JAMIL (99%)', pct: 99, fixedVoucher: null },
+      { nome: 'LOJISTA', pct: 10, fixedVoucher: null },
+      { nome: 'MARKETING (PULSE)', pct: 99, fixedVoucher: null },
+      { nome: 'MKT - AMIGAS DA VITÓRIA', pct: 10, fixedVoucher: null },
+      { nome: 'MKT - BRINDE TESTE', pct: 99, fixedVoucher: null },
+      { nome: 'MKT - FOTOS CARDÁPIO', pct: 99, fixedVoucher: null },
+      { nome: 'MKT - INFLUENCER MARINA', pct: 99, fixedVoucher: null },
+      { nome: 'MKT - VEM CONHECER', pct: 99, fixedVoucher: null },
+      { nome: 'MKT (BAHIA CAST)', pct: 99, fixedVoucher: null },
+      { nome: 'MKT (BOA NOVA)', pct: 99, fixedVoucher: null },
+      { nome: 'MKT (GINO LARRY)', pct: 99, fixedVoucher: null },
+      { nome: 'NÃO IDENTIFICADO', pct: null, fixedVoucher: null },
+      { nome: 'SALVADOR DICAS', pct: 99, fixedVoucher: null },
+      { nome: 'SEVEN', pct: 20, fixedVoucher: null },
+      { nome: 'SÓCIO ALBERT', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIO MÃE DE MÁRCIO', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIO MÁRCIO', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIO MARIA CLARA CARDOSO', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIO MARIA FERNANDA CARDOSO', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIO MELINA VALENTE', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIO NATALIA', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIO PEDRO', pct: 50, fixedVoucher: null },
+      { nome: 'SÓCIOS', pct: 50, fixedVoucher: null },
+      { nome: 'TESTE DE SISTEMA', pct: 99, fixedVoucher: null },
+      { nome: 'VOUCHER (R$100,00)', pct: null, fixedVoucher: 100 }
+    ];
+
+    const STORAGE_KEY_API = 'alemmar_gas_url_v1';
+    const STORAGE_KEY_DATA = 'alemmar_local_db_v1';
+
+    let state = {
+      apiUrl: localStorage.getItem(STORAGE_KEY_API) || '',
+      cancelamentos: [],
+      descontos: [],
+      importRows: [],
+      importKind: 'cancelamento',
+      charts: {}
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.style.display = 'none'; }, 3400);
+    }
+
+    function fmtBRL(v) {
+      const n = Number(v || 0);
+      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function fmtPct(ratio) {
+      const n = Number(ratio || 0) * 100;
+      return n.toFixed(1).replace('.', ',') + '%';
+    }
+
+    function fmtDateBR(isoDate) {
+      if (!isoDate) return '';
+      const p = String(isoDate).slice(0, 10).split('-');
+      if (p.length !== 3) return isoDate;
+      return `${p[2]}/${p[1]}/${p[0]}`;
+    }
+
+    function toIsoDate(brDate) {
+      if (!brDate) return '';
+      const clean = String(brDate).trim();
+      const m = clean.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      return clean.slice(0, 10);
+    }
+
+    function initSelects() {
+      const selMotivo = document.getElementById('c_motivo');
+      const selMotivoReal = document.getElementById('c_motivo_real');
+      const selCliente = document.getElementById('d_cliente');
+
+      selMotivo.innerHTML = MOTIVOS_CANCELAMENTO.map(m => `<option value="${m}">${m}</option>`).join('');
+      selMotivoReal.innerHTML = MOTIVOS_CANCELAMENTO.map(m => `<option value="${m}">${m}</option>`).join('');
+      selCliente.innerHTML = TIPOS_DESCONTO.map(t => `<option value="${t.nome}">${t.nome}</option>`).join('');
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('c_data').value = today;
+      document.getElementById('d_data').value = today;
+
+      // Períodos padrão de novembro/dezembro para facilitar testes rápidos
+      document.getElementById('rep_ini').value = '2026-12-01';
+      document.getElementById('rep_fim').value = '2026-12-14';
+      document.getElementById('comp_base_ini').value = '2026-11-07';
+      document.getElementById('comp_base_fim').value = '2026-11-13';
+      document.getElementById('comp_atual_ini').value = '2026-11-14';
+      document.getElementById('comp_atual_fim').value = '2026-11-20';
+
+      syncMotivoRealAutomatico();
+    }
+
+    function syncMotivoRealAutomatico() {
+      const ident = document.getElementById('c_identificado').value;
+      const motivoLanc = document.getElementById('c_motivo').value;
+      const selReal = document.getElementById('c_motivo_real');
+      if (ident === 'SIM') {
+        selReal.value = motivoLanc;
+        selReal.disabled = true;
+      } else {
+        selReal.disabled = false;
+      }
+    }
+
+    function setEntryMode(mode) {
+      const isCancel = mode === 'cancelamento';
+      document.getElementById('modeCancelBtn').classList.toggle('active', isCancel);
+      document.getElementById('modeDescBtn').classList.toggle('active', !isCancel);
+      document.getElementById('formCancelamento').style.display = isCancel ? 'grid' : 'none';
+      document.getElementById('formDesconto').style.display = isCancel ? 'none' : 'grid';
+    }
+
+    function calcDescontoFields(source) {
+      const vendaEl = document.getElementById('d_vlr_venda');
+      const descEl = document.getElementById('d_vlr_desc');
+      const pctEl = document.getElementById('d_percentual');
+      const finalEl = document.getElementById('d_vlr_final');
+
+      const venda = Number(vendaEl.value || 0);
+      let desc = Number(descEl.value || 0);
+      let pct = Number(pctEl.value || 0);
+
+      if (source === 'pct' && venda > 0) {
+        desc = Number((venda * (pct / 100)).toFixed(2));
+        descEl.value = desc.toFixed(2);
+      } else if ((source === 'desc' || source === 'venda') && venda > 0) {
+        pct = Number(((desc / venda) * 100).toFixed(2));
+        pctEl.value = pct.toFixed(2);
+      }
+
+      finalEl.value = Math.max(0, venda - desc).toFixed(2);
+    }
+
+    // NAVEGAÇÃO
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.view;
+        document.getElementById(`view-${target}`).classList.add('active');
+        if (target === 'relatorio') renderWeeklyReport();
+        if (target === 'comparativo') renderComparison();
+        if (target === 'base') renderAuditTable();
+      });
+    });
+
+    // PERSISTÊNCIA LOCAL + GOOGLE APPS SCRIPT
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
+        cancelamentos: state.cancelamentos,
+        descontos: state.descontos
+      }));
+    }
+
+    function loadLocalState() {
+      const raw = localStorage.getItem(STORAGE_KEY_DATA);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          state.cancelamentos = parsed.cancelamentos || [];
+          state.descontos = parsed.descontos || [];
+        } catch (e) {}
+      }
+      updateSyncStatus();
+    }
+
+    function updateSyncStatus(statusType, label) {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+      dot.className = 'dot';
+      if (!state.apiUrl) {
+        txt.textContent = label || 'Local (Configurar URL)';
+      } else if (statusType === 'ok') {
+        dot.classList.add('ok');
+        txt.textContent = label || 'Google Sheets Conectado';
+      } else if (statusType === 'err') {
+        dot.classList.add('err');
+        txt.textContent = label || 'Erro de Conexão';
+      } else {
+        txt.textContent = label || 'Sincronizando...';
+      }
+    }
+
+    document.getElementById('syncPill').addEventListener('click', () => {
+      document.getElementById('apiUrlInput').value = state.apiUrl;
+      document.getElementById('configModal').classList.add('open');
+    });
+
+    function closeConfigModal() {
+      document.getElementById('configModal').classList.remove('open');
+    }
+
+    async function saveApiUrlAndSync() {
+      state.apiUrl = document.getElementById('apiUrlInput').value.trim();
+      localStorage.setItem(STORAGE_KEY_API, state.apiUrl);
+      closeConfigModal();
+      await syncFromSheets();
+    }
+
+    async function syncFromSheets() {
+      if (!state.apiUrl) {
+        updateSyncStatus();
+        return;
+      }
+      updateSyncStatus('sync', 'Sincronizando...');
+      try {
+        const res = await fetch(`${state.apiUrl}?action=listAll`);
+        const data = await res.json();
+        if (data.ok) {
+          state.cancelamentos = data.cancelamentos || [];
+          state.descontos = data.descontos || [];
+          saveLocalState();
+          updateSyncStatus('ok', 'Sheets Sincronizado');
+          renderRecentRecords();
+          showToast('Dados sincronizados com o Google Sheets.');
+        } else {
+          updateSyncStatus('err', 'Erro na API');
+          showToast('Erro ao ler planilha: ' + (data.error || 'desconhecido'));
+        }
+      } catch (err) {
+        updateSyncStatus('err', 'Falha de Rede');
+        showToast('Não foi possível conectar ao Apps Script.');
+      }
+    }
+
+    async function postToSheets(payload) {
+      if (!state.apiUrl) return false;
+      try {
+        await fetch(state.apiUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        updateSyncStatus('ok', 'Enviado ao Sheets');
+        return true;
+      } catch (e) {
+        updateSyncStatus('err', 'Falha ao Enviar');
+        return false;
+      }
+    }
+
+    // ENVIO DE LANÇAMENTOS MANUAIS
+    async function submitCancelamento(e) {
+      e.preventDefault();
+      const ident = document.getElementById('c_identificado').value;
+      const motivoLanc = document.getElementById('c_motivo').value;
+      const motivoReal = ident === 'SIM' ? motivoLanc : document.getElementById('c_motivo_real').value;
+
+      const item = {
+        ID: 'CANC-' + Date.now().toString(36).toUpperCase(),
+        LOJA: document.getElementById('c_loja').value,
+        DATA: document.getElementById('c_data').value,
+        MOTIVO_LANCADO: motivoLanc,
+        COMPLEMENTO: document.getElementById('c_complemento').value.trim(),
+        PRODUTO: document.getElementById('c_produto').value.trim().toUpperCase(),
+        QTD_CANCELADA: Number(document.getElementById('c_qtd').value || 1),
+        ASSINATURA_GERENCIA: document.getElementById('c_assinatura').value,
+        IDENTIFICADO_CORRETAMENTE: ident,
+        MOTIVO_REAL: motivoReal,
+        VALOR: Number(document.getElementById('c_valor').value || 0)
+      };
+
+      state.cancelamentos.unshift(item);
+      saveLocalState();
+      await postToSheets({ action: 'addCancelamentos', items: [item] });
+
+      document.getElementById('c_produto').value = '';
+      document.getElementById('c_complemento').value = '';
+      document.getElementById('c_valor').value = '';
+      document.getElementById('c_qtd').value = '1';
+      renderRecentRecords();
+      showToast('Cancelamento registrado.');
+    }
+
+    async function submitDesconto(e) {
+      e.preventDefault();
+      const venda = Number(document.getElementById('d_vlr_venda').value || 0);
+      const desc = Number(document.getElementById('d_vlr_desc').value || 0);
+      const pct = Number(document.getElementById('d_percentual').value || 0) / 100;
+      const vlrFinal = Math.max(0, Number((venda - desc).toFixed(2)));
+
+      const item = {
+        ID: 'DESC-' + Date.now().toString(36).toUpperCase(),
+        LOJA: document.getElementById('d_loja').value,
+        DATA: document.getElementById('d_data').value,
+        VLR_VENDA: venda,
+        PERCENTUAL: Number(pct.toFixed(4)),
+        VLR_DESCONTO: desc,
+        VLR_FINAL: vlrFinal,
+        CLIENTE: document.getElementById('d_cliente').value,
+        ASSINADO_GERENCIA: document.getElementById('d_assinado').value,
+        OBS: document.getElementById('d_obs').value.trim()
+      };
+
+      state.descontos.unshift(item);
+      saveLocalState();
+      await postToSheets({ action: 'addDescontos', items: [item] });
+
+      document.getElementById('d_vlr_venda').value = '';
+      document.getElementById('d_vlr_desc').value = '';
+      document.getElementById('d_percentual').value = '';
+      document.getElementById('d_vlr_final').value = '';
+      document.getElementById('d_obs').value = '';
+      renderRecentRecords();
+      showToast('Desconto registrado.');
+    }
+
+    // ==================== PARSER 3LM (CANCELAMENTOS & DESCONTOS) ====================
+    const dropzone = document.getElementById('dropzone3lm');
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processUploadedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function handleFileUpload(e) {
+      if (e.target.files && e.target.files[0]) {
+        processUploadedFile(e.target.files[0]);
+      }
+    }
+
+    async function processUploadedFile(file) {
+      try {
+        let fullText = '';
+        if (file.name.toLowerCase().endsWith('.pdf')) {
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          const pages = [];
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            // Agrupa por coordenada Y aproximada para preservar linhas visuais
+            const items = content.items.map(it => ({
+              str: it.str,
+              x: it.transform[4],
+              y: Math.round(it.transform[5])
+            }));
+            items.sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
+            let lines = [];
+            items.forEach(it => {
+              const txt = it.str.trim();
+              if (!txt) return;
+              const lastLine = lines[lines.length - 1];
+              if (!lastLine || Math.abs(lastLine.y - it.y) > 4) {
+                lines.push({ y: it.y, parts: [txt] });
+              } else {
+                lastLine.parts.push(txt);
+              }
+            });
+            pages.push(lines.map(l => l.parts.join(' ')).join('\n'));
+          }
+          fullText = pages.join('\n---PAGE---\n');
+        } else {
+          fullText = await file.text();
+        }
+
+        const forcedKind = document.getElementById('importTipoForcado').value;
+        const detectedKind = forcedKind !== 'auto'
+          ? forcedKind
+          : (fullText.toLowerCase().includes('descontos analíticos') || fullText.includes('100000')
+              ? 'desconto'
+              : 'cancelamento');
+
+        state.importKind = detectedKind;
+        const lojaDetectada = detectLojaFrom3LMText(fullText);
+
+        if (detectedKind === 'cancelamento') {
+          state.importRows = parse3LMCancelamentos(fullText, lojaDetectada);
+        } else {
+          state.importRows = parse3LMDescontos(fullText, lojaDetectada);
+        }
+
+        matchAgainstExistingBase();
+        renderImportPreview();
+        showToast(`Arquivo lido: ${state.importRows.length} registro(s) encontrado(s) na loja ${lojaDetectada}.`);
+      } catch (err) {
+        showToast('Erro ao processar arquivo 3LM: ' + err.message);
+      }
+    }
+
+    function detectLojaFrom3LMText(text) {
+      const u = text.toUpperCase();
+      if (u.includes('RIO VERMELHO')) return 'RV';
+      if (u.includes('PARQUE SHOPPING')) return 'PSB';
+      if (u.includes('SHOPPING BARRA')) return 'BARRA';
+      if (u.includes('SHOPPING DA BAHIA')) return 'SDB';
+      return 'RV';
+    }
+
+    function parseMoneyBR(str) {
+      if (!str) return 0;
+      const cleaned = String(str).replace(/R\$/gi, '').replace(/\s+/g, '').replace(/\./g, '').replace(',', '.');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function mapMotivo3LM(rawMotivo) {
+      const u = String(rawMotivo || '').toUpperCase();
+      if (u.includes('TROCA')) return 'TROCA';
+      if (u.includes('DESISTIU')) return 'CLIENTE DESISTIU';
+      if (u.includes('FORA') || u.includes('PADR')) return 'FORA DO PADRÃO';
+      if (u.includes('TESTE')) return 'TESTE DE SISTEMA';
+      if (u.includes('TREINA')) return 'TREINAMENTO ATENDENTE';
+      return 'NÃO IDENTIFICADO';
+    }
+
+    function parse3LMCancelamentos(text, loja) {
+      const rows = [];
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const dateRegex = /^(\d{2}\/\d{2}\/\d{4})$/;
+
+      for (let i = 0; i < lines.length; i++) {
+        if (dateRegex.test(lines[i])) {
+          const isoDate = toIsoDate(lines[i]);
+          const windowLines = lines.slice(i + 1, i + 9);
+          const blockStr = windowLines.join(' | ');
+
+          // Tenta achar valor R$
+          const valMatch = blockStr.match(/R\$\s*([\d.,]+)/);
+          const valor = valMatch ? parseMoneyBR(valMatch[1]) : 0;
+
+          // Tenta achar motivo conhecido
+          let motivoLanc = 'NÃO IDENTIFICADO';
+          if (/TROCA/i.test(blockStr)) motivoLanc = 'TROCA';
+          else if (/DESISTIU/i.test(blockStr)) motivoLanc = 'CLIENTE DESISTIU';
+          else if (/FORA\s+DO\s+PADR/i.test(blockStr)) motivoLanc = 'FORA DO PADRÃO';
+          else if (/TESTE\s+DE\s+SISTEMA/i.test(blockStr)) motivoLanc = 'TESTE DE SISTEMA';
+
+          // Tenta achar produto (linha com código numérico + nome em maiúsculo)
+          let produto = '';
+          let qtd = 1;
+          for (const wl of windowLines) {
+            const prodMatch = wl.match(/^\d{1,5}\s+([A-ZÀ-Ú0-9\s\-]+?)(?:\s+\d+\s+R\$|\s*$)/);
+            if (prodMatch && prodMatch[1].length >= 4 && !/CANCELAMENTO ITEM|SERVIDOR|RITA|USUARIO/i.test(prodMatch[1])) {
+              produto = prodMatch[1].trim();
+              const qMatch = wl.match(/\b([1-9]\d?)\b(?=\s+\d{2}:\d{2}:\d{2}|\s+R\$|\s+\d)/);
+              if (qMatch) qtd = parseInt(qMatch[1], 10);
+              break;
+            }
+          }
+
+          // Complemento provável (textos como NAO QUIS, ERRADO, TROCOU POR..., LANAMENTO ERRADO, MESA JA ESTAVA LANADA)
+          let complemento = '';
+          for (const wl of windowLines) {
+            if (/NAO QUIS|ERRADO|TROCOU|MESA JA ESTAVA|DESISTIU|ENGANO|BACON|CLARA|COMBO|PEDIDO ERRADO/i.test(wl) && !/^\d{2}\/\d{2}\/\d{4}/.test(wl)) {
+              const cleanedComp = wl.replace(/^\d+\s*(?:TROCA|CLIENTE DESISTIU|FORA DO PADRÃO|TESTE DE SISTEMA)\s*/i, '').trim();
+              if (cleanedComp && cleanedComp !== produto) {
+                complemento = cleanedComp;
+                break;
+              }
+            }
+          }
+
+          if (produto || valor > 0) {
+            rows.push({
+              _selected: false,
+              _status: 'FALTANDO',
+              _sugestaoNota: '',
+              LOJA: loja,
+              DATA: isoDate,
+              MOTIVO_LANCADO: motivoLanc,
+              COMPLEMENTO: complemento,
+              PRODUTO: produto || 'ITEM 3LM',
+              QTD_CANCELADA: qtd,
+              ASSINATURA_GERENCIA: 'NÃO',
+              IDENTIFICADO_CORRETAMENTE: 'SIM',
+              MOTIVO_REAL: motivoLanc,
+              VALOR: valor
+            });
+          }
+        }
+      }
+      return rows;
+    }
+
+    function parse3LMDescontos(text, loja) {
+      const rows = [];
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+      // Localiza linhas de cabeçalho de comanda: DD/MM/AAAA HH:MM:SS HH:MM:SS NUM R$ V.SUB ...
+      for (let i = 0; i < lines.length; i++) {
+        const headerMatch = lines[i].match(/^(\d{2}\/\d{2}\/\d{4})\s+\d{2}:\d{2}:\d{2}/);
+        if (headerMatch) {
+          const isoDate = toIsoDate(headerMatch[1]);
+          const blockSlice = lines.slice(i, Math.min(i + 28, lines.length));
+          const blockText = blockSlice.join(' ');
+
+          // Extrai valores monetários da linha de cabeçalho/resumo
+          const moneyMatches = [...lines[i].matchAll(/R\$\s*([\d.,]+)|([\d]+,\d{2})/g)].map(m => parseMoneyBR(m[1] || m[2]));
+
+          // Soma taxa de serviço (100000 TAXA DE SERVICO) caso exista no bloco até o próximo cabeçalho de data
+          let taxaServico = 0;
+          for (let j = i + 1; j < Math.min(i + 26, lines.length); j++) {
+            if (/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}/.test(lines[j])) break;
+            if (/100000|TAXA DE SERVICO/i.test(lines[j])) {
+              const taxMatch = lines[j].match(/R\$\s*([\d.,]+)/);
+              if (taxMatch) taxaServico += parseMoneyBR(taxMatch[1]);
+            }
+          }
+
+          // V.Sub costuma ser o primeiro valor monetário relevante na linha; Desconto o terceiro (após V.Sub e V.Total)
+          const vSubBase = moneyMatches.length >= 1 ? moneyMatches[0] : 0;
+          const vlrDesc = moneyMatches.length >= 3 ? moneyMatches[2] : (moneyMatches[1] || 0);
+          const vlrVenda = Number((vSubBase + taxaServico).toFixed(2));
+          const pctReal = vlrVenda > 0 ? Number(((vlrDesc / vlrVenda) * 100).toFixed(1)) : 0;
+          const vlrFinal = Number(Math.max(0, vlrVenda - vlrDesc).toFixed(2));
+
+          // Descrição do desconto no 3LM (ex.: 5-CORTESIA GERAL, 1-FUNCIONARIO, LOJISTA, etc.)
+          const descMatch = blockText.match(/\b\d+\s*-\s*([A-ZÀ-Ú\s]+?)(?=\s+[A-ZÀ-Ú]{2,}\s+0-|\s+0-|\s+R\$)/i);
+          const raw3lmTipo = descMatch ? descMatch[1].trim().toUpperCase() : '';
+
+          // Observação após '0-'
+          const obsMatch = blockText.match(/\b0-\s*([A-ZÀ-Ú0-9\s]+?)(?=\s+\d{1,6}\s+[A-ZÀ-Ú]|$)/i);
+          const obs = obsMatch ? obsMatch[1].trim() : '';
+
+          const sugestao = suggestTipoDesconto(raw3lmTipo, obs, blockText, pctReal, vlrDesc);
+
+          if (vlrVenda > 0 || vlrDesc > 0) {
+            rows.push({
+              _selected: false,
+              _status: 'FALTANDO',
+              _sugestaoNota: sugestao.nota,
+              _raw3lmTipo: raw3lmTipo,
+              LOJA: loja,
+              DATA: isoDate,
+              VLR_VENDA: vlrVenda,
+              PERCENTUAL: Number((pctReal / 100).toFixed(4)),
+              VLR_DESCONTO: vlrDesc,
+              VLR_FINAL: vlrFinal,
+              CLIENTE: sugestao.cliente,
+              ASSINADO_GERENCIA: 'NÃO',
+              OBS: obs
+            });
+          }
+        }
+      }
+      return rows;
+    }
+
+    function suggestTipoDesconto(rawTipo, obs, fullBlock, pct, vlrDesc) {
+      const combined = `${rawTipo} ${obs} ${fullBlock}`.toUpperCase();
+      let nota = rawTipo ? `3LM: ${rawTipo} (${pct}%)` : `Calc: ${pct}%`;
+
+      // Voucher ~ R$ 100
+      if (Math.abs(vlrDesc - 100) <= 1.5 || combined.includes('VOUCHER')) {
+        return { cliente: 'VOUCHER (R$100,00)', nota: nota + ' • Valor ~R$100' };
+      }
+
+      // Palavras-chave explícitas de pessoas/marketing/sócios
+      const keywordMap = [
+        { k: 'GINO LARRY', v: 'MKT (GINO LARRY)' },
+        { k: 'BAHIA CAST', v: 'MKT (BAHIA CAST)' },
+        { k: 'BOA NOVA', v: 'MKT (BOA NOVA)' },
+        { k: 'AMIGAS DA VITÓRIA', v: 'MKT - AMIGAS DA VITÓRIA' },
+        { k: 'VEM CONHECER', v: 'MKT - VEM CONHECER' },
+        { k: 'MARINA', v: 'MKT - INFLUENCER MARINA' },
+        { k: 'FOTOS CARDÁPIO', v: 'MKT - FOTOS CARDÁPIO' },
+        { k: 'BRINDE TESTE', v: 'MKT - BRINDE TESTE' },
+        { k: 'PULSE', v: 'MARKETING (PULSE)' },
+        { k: 'SALVADOR DICAS', v: 'SALVADOR DICAS' },
+        { k: 'SEVEN', v: 'SEVEN' },
+        { k: 'IRMÃO DE JAMIL', v: 'IRMÃO DE JAMIL' },
+        { k: 'JAMIL', v: 'JAMIL (99%)' },
+        { k: 'MARIA CLARA', v: 'SÓCIO MARIA CLARA CARDOSO' },
+        { k: 'MARIA FERNANDA', v: 'SÓCIO MARIA FERNANDA CARDOSO' },
+        { k: 'MELINA', v: 'SÓCIO MELINA VALENTE' },
+        { k: 'NATALIA', v: 'SÓCIO NATALIA' },
+        { k: 'PEDRO', v: 'SÓCIO PEDRO' },
+        { k: 'ALBERT', v: 'SÓCIO ALBERT' },
+        { k: 'MÁRCIO', v: 'SÓCIO MÁRCIO' },
+        { k: 'ANIVERSÁRIO', v: 'CORTESIA ANIVERSÁRIO' },
+        { k: 'DEGUST', v: 'DEGUSTAÇÃO (99%)' },
+        { k: 'DRINK', v: 'DRINK' },
+        { k: 'BLACK FRIDAY', v: 'BLACK FRIDAY' },
+        { k: 'TESTE', v: 'TESTE DE SISTEMA' }
+      ];
+
+      for (const item of keywordMap) {
+        if (combined.includes(item.k)) {
+          return { cliente: item.v, nota: nota + ` • Match: ${item.k}` };
+        }
+      }
+
+      // Regra especial: Lojista proibido -> sugere Cliente Estrela conforme %
+      if (combined.includes('LOJISTA') || combined.includes('ESTRELA')) {
+        let estrela = 'CLIENTE ESTRELA 10%';
+        if (pct >= 45) estrela = 'CLIENTE ESTRELA 50%';
+        else if (pct >= 35) estrela = 'CLIENTE ESTRELA 40%';
+        else if (pct >= 25) estrela = 'CLIENTE ESTRELA 30%';
+        else if (pct >= 15) estrela = 'CLIENTE ESTRELA 20%';
+        return {
+          cliente: estrela,
+          nota: nota + ' • Alerta: Lojista proibido, sugerido Cliente Estrela'
+        };
+      }
+
+      if (combined.includes('FUNCION')) {
+        return { cliente: 'FUNCIONÁRIO', nota: nota + ' • Funcionário' };
+      }
+
+      if (pct >= 95) {
+        return { cliente: 'CORTESIA (OUTROS)', nota: nota + ' • Desconto ~99%' };
+      }
+      if (pct >= 45 && pct <= 55) {
+        return { cliente: 'SÓCIOS', nota: nota + ' • Faixa ~50%' };
+      }
+      if (pct >= 8 && pct <= 12) {
+        return { cliente: 'CLIENTE ESTRELA 10%', nota: nota + ' • Faixa ~10%' };
+      }
+      if (pct >= 18 && pct <= 22) {
+        return { cliente: 'FUNCIONÁRIO', nota: nota + ' • Faixa ~20%' };
+      }
+
+      return { cliente: 'NÃO IDENTIFICADO', nota: nota + ' • Revisar manualmente' };
+    }
+
+    function matchAgainstExistingBase() {
+      if (state.importKind === 'cancelamento') {
+        state.importRows.forEach(r => {
+          const found = state.cancelamentos.some(ex =>
+            ex.LOJA === r.LOJA &&
+            String(ex.DATA).slice(0, 10) === r.DATA &&
+            Math.abs(Number(ex.VALOR || 0) - Number(r.VALOR || 0)) < 0.02
+          );
+          r._status = found ? 'JÁ LANÇADO' : 'FALTANDO';
+          r._selected = !found;
+        });
+      } else {
+        state.importRows.forEach(r => {
+          const found = state.descontos.some(ex =>
+            ex.LOJA === r.LOJA &&
+            String(ex.DATA).slice(0, 10) === r.DATA &&
+            Math.abs(Number(ex.VLR_DESCONTO || 0) - Number(r.VLR_DESCONTO || 0)) < 0.05
+          );
+          r._status = found ? 'JÁ LANÇADO' : 'FALTANDO';
+          r._selected = !found;
+        });
+      }
+    }
+
+    function renderImportPreview() {
+      const area = document.getElementById('importPreviewArea');
+      const badges = document.getElementById('importSummaryBadges');
+      const container = document.getElementById('importTableContainer');
+
+      if (!state.importRows.length) {
+        area.style.display = 'none';
+        return;
+      }
+
+      area.style.display = 'block';
+      const missingCount = state.importRows.filter(r => r._status === 'FALTANDO').length;
+      const matchedCount = state.importRows.filter(r => r._status === 'JÁ LANÇADO').length;
+
+      badges.innerHTML = `
+        <span class="badge badge-info">Total no 3LM: ${state.importRows.length}</span>
+        <span class="badge badge-warn">Faltando na Planilha: ${missingCount}</span>
+        <span class="badge badge-ok">Já Lançados (Comanda): ${matchedCount}</span>
+      `;
+
+      if (state.importKind === 'cancelamento') {
+        let html = `<table><thead><tr>
+          <th>Imp.</th><th>Status</th><th>Loja</th><th>Data</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>Motivo Lançado</th><th>Complemento</th><th>Assin.</th><th>Identif.?</th><th>Motivo Real</th>
+        </tr></thead><tbody>`;
+
+        state.importRows.forEach((r, idx) => {
+          const rowClass = r._status === 'FALTANDO' ? 'row-missing' : 'row-matched';
+          html += `<tr class="${rowClass}">
+            <td><input type="checkbox" ${r._selected ? 'checked' : ''} onchange="state.importRows[${idx}]._selected = this.checked" /></td>
+            <td><span class="badge ${r._status === 'FALTANDO' ? 'badge-warn' : 'badge-ok'}">${r._status}</span></td>
+            <td>${r.LOJA}</td>
+            <td>${fmtDateBR(r.DATA)}</td>
+            <td><input type="text" value="${r.PRODUTO}" style="min-width:150px;" onchange="state.importRows[${idx}].PRODUTO = this.value" /></td>
+            <td><input type="number" value="${r.QTD_CANCELADA}" style="width:58px;" onchange="state.importRows[${idx}].QTD_CANCELADA = Number(this.value)" /></td>
+            <td><input type="number" step="0.01" value="${r.VALOR}" style="width:82px;" onchange="state.importRows[${idx}].VALOR = Number(this.value)" /></td>
+            <td>${r.MOTIVO_LANCADO}</td>
+            <td><input type="text" value="${r.COMPLEMENTO}" style="min-width:140px;" onchange="state.importRows[${idx}].COMPLEMENTO = this.value" /></td>
+            <td>
+              <select onchange="state.importRows[${idx}].ASSINATURA_GERENCIA = this.value">
+                <option value="NÃO" ${r.ASSINATURA_GERENCIA === 'NÃO' ? 'selected' : ''}>NÃO</option>
+                <option value="SIM" ${r.ASSINATURA_GERENCIA === 'SIM' ? 'selected' : ''}>SIM</option>
+              </select>
+            </td>
+            <td>
+              <select onchange="state.importRows[${idx}].IDENTIFICADO_CORRETAMENTE = this.value">
+                <option value="SIM" ${r.IDENTIFICADO_CORRETAMENTE === 'SIM' ? 'selected' : ''}>SIM</option>
+                <option value="NÃO" ${r.IDENTIFICADO_CORRETAMENTE === 'NÃO' ? 'selected' : ''}>NÃO</option>
+              </select>
+            </td>
+            <td>
+              <select onchange="state.importRows[${idx}].MOTIVO_REAL = this.value">
+                ${MOTIVOS_CANCELAMENTO.map(m => `<option value="${m}" ${r.MOTIVO_REAL === m ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } else {
+        let html = `<table><thead><tr>
+          <th>Imp.</th><th>Status</th><th>Loja</th><th>Data</th><th>Vlr. Venda (c/ Taxa)</th><th>% Calc.</th><th>Vlr. Desconto</th><th>Vlr. Final</th><th>Cliente / Tipo Sugerido</th><th>Obs</th><th>Assin.</th><th>Pista</th>
+        </tr></thead><tbody>`;
+
+        state.importRows.forEach((r, idx) => {
+          const rowClass = r._status === 'FALTANDO' ? 'row-missing' : 'row-matched';
+          html += `<tr class="${rowClass}">
+            <td><input type="checkbox" ${r._selected ? 'checked' : ''} onchange="state.importRows[${idx}]._selected = this.checked" /></td>
+            <td><span class="badge ${r._status === 'FALTANDO' ? 'badge-warn' : 'badge-ok'}">${r._status}</span></td>
+            <td>${r.LOJA}</td>
+            <td>${fmtDateBR(r.DATA)}</td>
+            <td>${fmtBRL(r.VLR_VENDA)}</td>
+            <td>${fmtPct(r.PERCENTUAL)}</td>
+            <td>${fmtBRL(r.VLR_DESCONTO)}</td>
+            <td>${fmtBRL(r.VLR_FINAL)}</td>
+            <td>
+              <select onchange="state.importRows[${idx}].CLIENTE = this.value">
+                ${TIPOS_DESCONTO.map(t => `<option value="${t.nome}" ${r.CLIENTE === t.nome ? 'selected' : ''}>${t.nome}</option>`).join('')}
+              </select>
+            </td>
+            <td><input type="text" value="${r.OBS}" style="min-width:120px;" onchange="state.importRows[${idx}].OBS = this.value" /></td>
+            <td>
+              <select onchange="state.importRows[${idx}].ASSINADO_GERENCIA = this.value">
+                <option value="NÃO" ${r.ASSINADO_GERENCIA === 'NÃO' ? 'selected' : ''}>NÃO</option>
+                <option value="SIM" ${r.ASSINADO_GERENCIA === 'SIM' ? 'selected' : ''}>SIM</option>
+              </select>
+            </td>
+            <td><span class="card-subtitle">${r._sugestaoNota || ''}</span></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      }
+    }
+
+    function selectMissingOnly(onlyMissing) {
+      state.importRows.forEach(r => {
+        r._selected = onlyMissing ? (r._status === 'FALTANDO') : true;
+      });
+      renderImportPreview();
+    }
+
+    function clearImportPreview() {
+      state.importRows = [];
+      document.getElementById('pdf3lmInput').value = '';
+      renderImportPreview();
+    }
+
+    async function confirmImportSelected() {
+      const selected = state.importRows.filter(r => r._selected);
+      if (!selected.length) {
+        showToast('Selecione pelo menos um item para importar.');
+        return;
+      }
+
+      const cleanItems = selected.map(r => {
+        const copy = { ...r };
+        delete copy._selected;
+        delete copy._status;
+        delete copy._sugestaoNota;
+        delete copy._raw3lmTipo;
+        copy.ID = (state.importKind === 'cancelamento' ? 'CANC-' : 'DESC-') + Math.random().toString(36).slice(2, 8).toUpperCase();
+        return copy;
+      });
+
+      if (state.importKind === 'cancelamento') {
+        state.cancelamentos.unshift(...cleanItems);
+        await postToSheets({ action: 'addCancelamentos', items: cleanItems });
+      } else {
+        state.descontos.unshift(...cleanItems);
+        await postToSheets({ action: 'addDescontos', items: cleanItems });
+      }
+
+      saveLocalState();
+      renderRecentRecords();
+      clearImportPreview();
+      showToast(`${cleanItems.length} registro(s) importado(s) com sucesso.`);
+    }
+
+    // ==================== LANÇAMENTOS RECENTES ====================
+    function renderRecentRecords() {
+      const wrap = document.getElementById('recentRecordsTable');
+      const combined = [
+        ...state.cancelamentos.map(x => ({ ...x, _tipo: 'CANCELAMENTO', _vlr: x.VALOR, _desc: `${x.QTD_CANCELADA}x ${x.PRODUTO} (${x.MOTIVO_REAL})` })),
+        ...state.descontos.map(x => ({ ...x, _tipo: 'DESCONTO', _vlr: x.VLR_DESCONTO, _desc: `${x.CLIENTE} — Venda ${fmtBRL(x.VLR_VENDA)} (${fmtPct(x.PERCENTUAL)})` }))
+      ].sort((a, b) => String(b.DATA).localeCompare(String(a.DATA))).slice(0, 12);
+
+      if (!combined.length) {
+        wrap.innerHTML = `<div style="padding:16px; color:var(--muted);">Nenhum lançamento registrado ainda. Lance uma comanda acima ou importe um relatório do 3LM.</div>`;
+        return;
+      }
+
+      let html = `<table><thead><tr>
+        <th>Tipo</th><th>Loja</th><th>Data</th><th>Detalhe</th><th>Valor</th><th>Assinatura</th>
+      </tr></thead><tbody>`;
+
+      combined.forEach(r => {
+        html += `<tr>
+          <td><span class="badge ${r._tipo === 'CANCELAMENTO' ? 'badge-err' : 'badge-info'}">${r._tipo}</span></td>
+          <td><strong>${r.LOJA}</strong></td>
+          <td>${fmtDateBR(r.DATA)}</td>
+          <td>${r._desc}</td>
+          <td><strong>${fmtBRL(r._vlr)}</strong></td>
+          <td><span class="badge ${(r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA) === 'SIM' ? 'badge-ok' : 'badge-warn'}">${r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO'}</span></td>
+        </tr>`;
+      });
+
+      html += '</tbody></table>';
+      wrap.innerHTML = html;
+    }
+
+    // ==================== RELATÓRIO SEMANAL ====================
+    function filterByRangeAndLoja(list, ini, fim, loja) {
+      return list.filter(item => {
+        const d = String(item.DATA || '').slice(0, 10);
+        if (ini && d < ini) return false;
+        if (fim && d > fim) return false;
+        if (loja && loja !== 'TODAS' && item.LOJA !== loja) return false;
+        return true;
+      });
+    }
+
+    function renderWeeklyReport() {
+      const tipo = document.getElementById('rep_tipo').value;
+      const lojaSel = document.getElementById('rep_loja').value;
+      const ini = document.getElementById('rep_ini').value;
+      const fim = document.getElementById('rep_fim').value;
+      const container = document.getElementById('weeklyReportContent');
+
+      const lojasAlvo = lojaSel === 'TODAS' ? LOJAS : [lojaSel];
+      const periodoLabel = `${fmtDateBR(ini) || 'Início'} a ${fmtDateBR(fim) || 'Hoje'}`;
+
+      if (tipo === 'cancelamentos') {
+        const items = filterByRangeAndLoja(state.cancelamentos, ini, fim, lojaSel);
+        const totalValor = items.reduce((acc, r) => acc + Number(r.VALOR || 0), 0);
+        const totalItens = items.reduce((acc, r) => acc + Number(r.QTD_CANCELADA || 0), 0);
+
+        let rowsHtml = '';
+        lojasAlvo.forEach(l => {
+          const sub = items.filter(r => r.LOJA === l);
+          const v = sub.reduce((a, b) => a + Number(b.VALOR || 0), 0);
+          const q = sub.reduce((a, b) => a + Number(b.QTD_CANCELADA || 0), 0);
+          const pct = totalValor > 0 ? (v / totalValor) * 100 : 0;
+          rowsHtml += `<tr>
+            <td><strong>${l}</strong></td>
+            <td>${sub.length}</td>
+            <td>${q}</td>
+            <td>${fmtBRL(v)}</td>
+            <td>${pct.toFixed(1).replace('.', ',')}%</td>
+          </tr>`;
+        });
+
+        let tipoRowsHtml = '';
+        const tiposCanc = ['TROCA', 'CLIENTE DESISTIU', 'FORA DO PADRÃO', 'NÃO IDENTIFICADO', 'TESTE DE SISTEMA'];
+        lojasAlvo.forEach(l => {
+          const sub = items.filter(r => r.LOJA === l);
+          const cols = tiposCanc.map(t => `<td>${sub.filter(x => x.MOTIVO_LANCADO === t).length}</td>`).join('');
+          tipoRowsHtml += `<tr><td><strong>${l}</strong></td>${cols}<td><strong>${sub.length}</strong></td></tr>`;
+        });
+
+        let aderRowsHtml = '';
+        lojasAlvo.forEach(l => {
+          const sub = items.filter(r => r.LOJA === l);
+          const ass = sub.filter(x => x.ASSINATURA_GERENCIA === 'SIM').length;
+          const idCorr = sub.filter(x => x.IDENTIFICADO_CORRETAMENTE === 'SIM').length;
+          const pctAss = sub.length ? ((ass / sub.length) * 100).toFixed(0) : 0;
+          const pctId = sub.length ? ((idCorr / sub.length) * 100).toFixed(0) : 0;
+          aderRowsHtml += `<tr>
+            <td><strong>${l}</strong></td>
+            <td>${ass} / ${sub.length} (${pctAss}%)</td>
+            <td>${idCorr} / ${sub.length} (${pctId}%)</td>
+          </tr>`;
+        });
+
+        container.innerHTML = `
+          <div class="report-banner">
+            <div>
+              <h2>RELATÓRIO DE CANCELAMENTOS DAS LOJAS</h2>
+              <div class="card-subtitle">DE ALÉM-MAR Confeitaria Portuguesa • Período: <strong>${periodoLabel}</strong></div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge badge-info">Loja: ${lojaSel}</span>
+            </div>
+          </div>
+
+          <h3 style="font-size:14px; color:var(--navy); margin-bottom:8px;">REGISTROS DE CANCELAMENTOS</h3>
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead><tr><th>LOJA</th><th>REGISTROS</th><th>ITENS</th><th>VALOR</th><th>% DO VALOR</th></tr></thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="total-row">
+                  <td>TOTAL</td><td>${items.length}</td><td>${totalItens}</td><td>${fmtBRL(totalValor)}</td><td>100,0%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:14px; color:var(--navy); margin-bottom:8px;">CANCELAMENTOS POR TIPO (MOTIVO LANÇADO)</h3>
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead><tr>
+                <th>LOJA</th><th>TROCA</th><th>CLIENTE DESISTIU</th><th>FORA DO PADRÃO</th><th>NÃO IDENTIFICADO</th><th>TESTE DE SISTEMA</th><th>TOTAL</th>
+              </tr></thead>
+              <tbody>${tipoRowsHtml}</tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:14px; color:var(--navy); margin-bottom:8px;">ADERÊNCIA DA GESTÃO</h3>
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead><tr><th>LOJA</th><th>ASSINATURA DA GERÊNCIA</th><th>IDENTIFICADOS CORRETAMENTE</th></tr></thead>
+              <tbody>${aderRowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="grid-form">
+            <div class="field span-2">
+              <label>Pontos de Atenção por Loja</label>
+              <textarea rows="3" placeholder="Registre ocorrências relevantes, rupturas de estoque ou falhas de preenchimento..."></textarea>
+            </div>
+            <div class="field span-2">
+              <label>Considerações Finais</label>
+              <textarea rows="3" placeholder="Plano de ação / devolutivas para a gerência das lojas..."></textarea>
+            </div>
+          </div>
+        `;
+      } else {
+        const items = filterByRangeAndLoja(state.descontos, ini, fim, lojaSel);
+        const totVenda = items.reduce((a, b) => a + Number(b.VLR_VENDA || 0), 0);
+        const totDesc = items.reduce((a, b) => a + Number(b.VLR_DESCONTO || 0), 0);
+        const pctGeral = totVenda > 0 ? (totDesc / totVenda) * 100 : 0;
+
+        const grouped = {};
+        items.forEach(r => {
+          const k = r.CLIENTE || 'NÃO IDENTIFICADO';
+          if (!grouped[k]) grouped[k] = { qtd: 0, venda: 0, desc: 0 };
+          grouped[k].qtd += 1;
+          grouped[k].venda += Number(r.VLR_VENDA || 0);
+          grouped[k].desc += Number(r.VLR_DESCONTO || 0);
+        });
+
+        const descRows = Object.keys(grouped).sort().map(k => {
+          const g = grouped[k];
+          const p = g.venda > 0 ? ((g.desc / g.venda) * 100).toFixed(1).replace('.', ',') + '%' : '-';
+          return `<tr>
+            <td><strong>${k}</strong></td>
+            <td>${g.qtd}</td>
+            <td>${fmtBRL(g.venda)}</td>
+            <td>${fmtBRL(g.desc)}</td>
+            <td>${p}</td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--muted);">Sem descontos no período selecionado.</td></tr>`;
+
+        const assinados = items.filter(x => x.ASSINADO_GERENCIA === 'SIM').length;
+        const pctAss = items.length ? ((assinados / items.length) * 100).toFixed(0) : 0;
+
+        container.innerHTML = `
+          <div class="report-banner">
+            <div>
+              <h2>RELATÓRIO CONSOLIDADO DE DESCONTOS</h2>
+              <div class="card-subtitle">DE ALÉM-MAR Confeitaria Portuguesa • Loja: <strong>${lojaSel}</strong> • Período: <strong>${periodoLabel}</strong></div>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead><tr><th>TIPO / CLIENTE</th><th>QTD</th><th>VLR. VENDA</th><th>VLR. DESC</th><th>% MÉDIO</th></tr></thead>
+              <tbody>
+                ${descRows}
+                <tr class="total-row">
+                  <td>TOTAL</td><td>${items.length}</td><td>${fmtBRL(totVenda)}</td><td>${fmtBRL(totDesc)}</td><td>${pctGeral.toFixed(1).replace('.', ',')}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid-form" style="margin-bottom:16px;">
+            <div class="card" style="margin:0;">
+              <div class="card-title" style="font-size:16px; margin-bottom:8px;">ADERÊNCIA DA GESTÃO</div>
+              <div>Comandas Assinadas: <strong>${assinados} / ${items.length} (${pctAss}%)</strong></div>
+            </div>
+            <div class="card" style="margin:0;">
+              <div class="card-title" style="font-size:16px; margin-bottom:8px;">CRUZAMENTO (NOTAS LANÇADAS)</div>
+              <div>Total Vendas: <strong>${fmtBRL(totVenda)}</strong> • Total Descontos: <strong>${fmtBRL(totDesc)}</strong></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Observações</label>
+            <textarea rows="2" placeholder="Observações gerais sobre descontos, cortesias, vouchers ou divergências..."></textarea>
+          </div>
+        `;
+      }
+    }
+
+    // ==================== COMPARATIVO EDITÁVEL & GRÁFICOS ====================
+    function renderComparison() {
+      const tipo = document.getElementById('comp_tipo').value;
+      const loja = document.getElementById('comp_loja').value;
+      const bIni = document.getElementById('comp_base_ini').value;
+      const bFim = document.getElementById('comp_base_fim').value;
+      const aIni = document.getElementById('comp_atual_ini').value;
+      const aFim = document.getElementById('comp_atual_fim').value;
+
+      const source = tipo === 'cancelamentos' ? state.cancelamentos : state.descontos;
+      const baseItems = filterByRangeAndLoja(source, bIni, bFim, loja);
+      const atualItems = filterByRangeAndLoja(source, aIni, aFim, loja);
+
+      const getVal = arr => arr.reduce((s, r) => s + Number(tipo === 'cancelamentos' ? (r.VALOR || 0) : (r.VLR_DESCONTO || 0)), 0);
+      const valBase = getVal(baseItems);
+      const valAtual = getVal(atualItems);
+      const diff = valAtual - valBase;
+      const pctVar = valBase > 0 ? ((diff / valBase) * 100) : (valAtual > 0 ? 100 : 0);
+
+      const lojasAlvo = loja === 'TODAS' ? LOJAS : [loja];
+      let lojaRows = '';
+      lojasAlvo.forEach(l => {
+        const vb = getVal(baseItems.filter(x => x.LOJA === l));
+        const va = getVal(atualItems.filter(x => x.LOJA === l));
+        const d = va - vb;
+        const p = vb > 0 ? ((d / vb) * 100).toFixed(1).replace('.', ',') + '%' : '-';
+        const cls = d > 0 ? 'badge-err' : (d < 0 ? 'badge-ok' : 'badge-info');
+        lojaRows += `<tr>
+          <td><strong>${l}</strong></td>
+          <td>${fmtBRL(vb)}</td>
+          <td>${fmtBRL(va)}</td>
+          <td>${d >= 0 ? '+' : ''}${fmtBRL(d)}</td>
+          <td><span class="badge ${cls}">${d > 0 ? '+' : ''}${p}</span></td>
+        </tr>`;
+      });
+
+      document.getElementById('comparisonOutput').innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">Período Anterior (${fmtDateBR(bIni)} a ${fmtDateBR(bFim)})</div>
+            <div class="kpi-val">${fmtBRL(valBase)}</div>
+            <div class="kpi-sub">${baseItems.length} registro(s)</div>
+          </div>
+          <div class="kpi-box gold">
+            <div class="kpi-label">Período Atual (${fmtDateBR(aIni)} a ${fmtDateBR(aFim)})</div>
+            <div class="kpi-val">${fmtBRL(valAtual)}</div>
+            <div class="kpi-sub">${atualItems.length} registro(s)</div>
+          </div>
+          <div class="kpi-box ${diff <= 0 ? 'ok' : 'err'}">
+            <div class="kpi-label">Variação Absoluta (R$)</div>
+            <div class="kpi-val">${diff >= 0 ? '+' : ''}${fmtBRL(diff)}</div>
+            <div class="kpi-sub">${diff < 0 ? 'Redução no período atual' : 'Aumento no período atual'}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Evolução (%)</div>
+            <div class="kpi-val">${pctVar >= 0 ? '+' : ''}${pctVar.toFixed(1).replace('.', ',')}%</div>
+            <div class="kpi-sub">Filtro: ${loja}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="font-size:17px; margin-bottom:10px;">Comparativo por Loja</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>LOJA</th><th>ANTERIOR (R$)</th><th>ATUAL (R$)</th><th>VARIAÇÃO (R$)</th><th>EVOLUÇÃO (%)</th></tr></thead>
+              <tbody>${lojaRows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      updateCharts(tipo, loja, aIni, aFim);
+    }
+
+    function updateCharts(tipo, loja, ini, fim) {
+      const source = tipo === 'cancelamentos' ? state.cancelamentos : state.descontos;
+      const items = filterByRangeAndLoja(source, ini, fim, loja);
+      const valField = tipo === 'cancelamentos' ? 'VALOR' : 'VLR_DESCONTO';
+      const catField = tipo === 'cancelamentos' ? 'MOTIVO_REAL' : 'CLIENTE';
+
+      // 1. Valor por dia
+      const byDay = {};
+      items.forEach(r => {
+        const d = String(r.DATA || '').slice(0, 10);
+        byDay[d] = (byDay[d] || 0) + Number(r[valField] || 0);
+      });
+      const days = Object.keys(byDay).sort();
+
+      // 2. Valor por loja
+      const byLoja = LOJAS.map(l => items.filter(x => x.LOJA === l).reduce((s, r) => s + Number(r[valField] || 0), 0));
+
+      // 3. Aderência assinatura por loja (%)
+      const byAss = LOJAS.map(l => {
+        const sub = items.filter(x => x.LOJA === l);
+        if (!sub.length) return 0;
+        const ok = sub.filter(x => (x.ASSINATURA_GERENCIA || x.ASSINADO_GERENCIA) === 'SIM').length;
+        return Number(((ok / sub.length) * 100).toFixed(1));
+      });
+
+      // 4. Top categorias
+      const byCat = {};
+      items.forEach(r => {
+        const k = r[catField] || 'OUTROS';
+        byCat[k] = (byCat[k] || 0) + Number(r[valField] || 0);
+      });
+      const topCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+      drawChart('chartValorDiario', 'line', days.map(fmtDateBR), [{
+        label: 'Valor (R$)',
+        data: days.map(d => byDay[d]),
+        borderColor: '#162E4D',
+        backgroundColor: 'rgba(194, 150, 40, 0.25)',
+        tension: 0.25,
+        fill: true
+      }]);
+
+      drawChart('chartPorLoja', 'bar', LOJAS, [{
+        label: 'Valor (R$)',
+        data: byLoja,
+        backgroundColor: ['#162E4D', '#C29628', '#2B547E', '#8C6D1F']
+      }]);
+
+      drawChart('chartAderencia', 'bar', LOJAS, [{
+        label: 'Assinatura Gerência (%)',
+        data: byAss,
+        backgroundColor: '#1E7A4B'
+      }]);
+
+      drawChart('chartTopCategorias', 'bar', topCats.map(x => x[0]), [{
+        label: 'Valor (R$)',
+        data: topCats.map(x => x[1]),
+        backgroundColor: '#C29628'
+      }]);
+    }
+
+    function drawChart(canvasId, type, labels, datasets) {
+      if (state.charts[canvasId]) {
+        state.charts[canvasId].destroy();
+      }
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      state.charts[canvasId] = new Chart(ctx, {
+        type,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    // ==================== BASE & AUDITORIA ====================
+    function renderAuditTable() {
+      const ds = document.getElementById('aud_dataset').value;
+      const loja = document.getElementById('aud_loja').value;
+      const ass = document.getElementById('aud_assinatura').value;
+      const busca = document.getElementById('aud_busca').value.trim().toUpperCase();
+      const container = document.getElementById('auditTableContainer');
+
+      let list = (ds === 'cancelamentos' ? state.cancelamentos : state.descontos).filter(r => {
+        if (loja !== 'TODAS' && r.LOJA !== loja) return false;
+        const flagAss = r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO';
+        if (ass !== 'TODAS' && flagAss !== ass) return false;
+        if (busca) {
+          const blob = JSON.stringify(r).toUpperCase();
+          if (!blob.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      if (!list.length) {
+        container.innerHTML = `<div style="padding:16px; color:var(--muted);">Nenhum registro encontrado com os filtros atuais.</div>`;
+        return;
+      }
+
+      if (ds === 'cancelamentos') {
+        let html = `<table><thead><tr>
+          <th>Loja</th><th>Data</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>Motivo Lançado</th><th>Motivo Real</th><th>Identif.?</th><th>Assin.</th><th>Complemento</th><th>Ação</th>
+        </tr></thead><tbody>`;
+        list.forEach(r => {
+          html += `<tr>
+            <td><strong>${r.LOJA}</strong></td>
+            <td>${fmtDateBR(r.DATA)}</td>
+            <td>${r.PRODUTO}</td>
+            <td>${r.QTD_CANCELADA}</td>
+            <td>${fmtBRL(r.VALOR)}</td>
+            <td>${r.MOTIVO_LANCADO}</td>
+            <td>${r.MOTIVO_REAL}</td>
+            <td>${r.IDENTIFICADO_CORRETAMENTE}</td>
+            <td><span class="badge ${r.ASSINATURA_GERENCIA === 'SIM' ? 'badge-ok' : 'badge-warn'}">${r.ASSINATURA_GERENCIA}</span></td>
+            <td>${r.COMPLEMENTO || ''}</td>
+            <td><button class="btn btn-danger" onclick="deleteItem('cancelamentos', '${r.ID}')">Excluir</button></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } else {
+        let html = `<table><thead><tr>
+          <th>Loja</th><th>Data</th><th>Cliente / Tipo</th><th>Vlr. Venda</th><th>%</th><th>Vlr. Desconto</th><th>Vlr. Final</th><th>Assin.</th><th>Obs</th><th>Ação</th>
+        </tr></thead><tbody>`;
+        list.forEach(r => {
+          html += `<tr>
+            <td><strong>${r.LOJA}</strong></td>
+            <td>${fmtDateBR(r.DATA)}</td>
+            <td><strong>${r.CLIENTE}</strong></td>
+            <td>${fmtBRL(r.VLR_VENDA)}</td>
+            <td>${fmtPct(r.PERCENTUAL)}</td>
+            <td>${fmtBRL(r.VLR_DESCONTO)}</td>
+            <td>${fmtBRL(r.VLR_FINAL)}</td>
+            <td><span class="badge ${r.ASSINADO_GERENCIA === 'SIM' ? 'badge-ok' : 'badge-warn'}">${r.ASSINADO_GERENCIA}</span></td>
+            <td>${r.OBS || ''}</td>
+            <td><button class="btn btn-danger" onclick="deleteItem('descontos', '${r.ID}')">Excluir</button></td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      }
+    }
+
+    async function deleteItem(dataset, id) {
+      if (!confirm('Deseja realmente excluir este registro?')) return;
+      if (dataset === 'cancelamentos') {
+        state.cancelamentos = state.cancelamentos.filter(x => x.ID !== id);
+      } else {
+        state.descontos = state.descontos.filter(x => x.ID !== id);
+      }
+      saveLocalState();
+      await postToSheets({ action: 'deleteRecord', dataset, id });
+      renderAuditTable();
+      renderRecentRecords();
+      showToast('Registro excluído.');
+    }
+
+    function exportCurrentBaseCSV() {
+      const ds = document.getElementById('aud_dataset').value;
+      const rows = ds === 'cancelamentos' ? state.cancelamentos : state.descontos;
+      if (!rows.length) {
+        showToast('Não há dados para exportar.');
+        return;
+      }
+      const headers = Object.keys(rows[0]);
+      const csvLines = [
+        headers.join(';'),
+        ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(';'))
+      ];
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `alemmar_${ds}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadSampleDemoData() {
+      state.cancelamentos = [
+        { ID: 'C-101', LOJA: 'RV', DATA: '2026-12-04', MOTIVO_LANCADO: 'CLIENTE DESISTIU', COMPLEMENTO: 'NAO QUIS', PRODUTO: 'PASTEL DE NATA', QTD_CANCELADA: 1, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'CLIENTE DESISTIU', VALOR: 14.90 },
+        { ID: 'C-102', LOJA: 'RV', DATA: '2026-12-05', MOTIVO_LANCADO: 'TROCA', COMPLEMENTO: 'ERRADO', PRODUTO: 'COMBO QUEIJO QUENTE', QTD_CANCELADA: 1, ASSINATURA_GERENCIA: 'NÃO', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'TROCA', VALOR: 0.00 },
+        { ID: 'C-103', LOJA: 'BARRA', DATA: '2026-11-15', MOTIVO_LANCADO: 'FORA DO PADRÃO', COMPLEMENTO: 'ACABOU DESCAFEINADO', PRODUTO: 'CAFÉ DESCAFEINADO', QTD_CANCELADA: 2, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'FORA DO PADRÃO', VALOR: 23.80 },
+        { ID: 'C-104', LOJA: 'SDB', DATA: '2026-11-12', MOTIVO_LANCADO: 'TESTE DE SISTEMA', COMPLEMENTO: 'MOINHO DO CAFÉ DEU PANE', PRODUTO: 'CAPPUCCINO BRASIL', QTD_CANCELADA: 1, ASSINATURA_GERENCIA: 'SIM', IDENTIFICADO_CORRETAMENTE: 'SIM', MOTIVO_REAL: 'TESTE DE SISTEMA', VALOR: 15.90 }
+      ];
+      state.descontos = [
+        { ID: 'D-201', LOJA: 'RV', DATA: '2026-12-02', VLR_VENDA: 260.26, PERCENTUAL: 0.99, VLR_DESCONTO: 257.65, VLR_FINAL: 2.61, CLIENTE: 'CORTESIA (OUTROS)', ASSINADO_GERENCIA: 'NÃO', OBS: 'REUNIO' },
+        { ID: 'D-202', LOJA: 'RV', DATA: '2026-12-02', VLR_VENDA: 29.90, PERCENTUAL: 0.2197, VLR_DESCONTO: 6.57, VLR_FINAL: 23.33, CLIENTE: 'FUNCIONÁRIO', ASSINADO_GERENCIA: 'SIM', OBS: '' },
+        { ID: 'D-203', LOJA: 'SDB', DATA: '2026-11-16', VLR_VENDA: 143.60, PERCENTUAL: 0.50, VLR_DESCONTO: 71.86, VLR_FINAL: 71.74, CLIENTE: 'CLIENTE ESTRELA 50%', ASSINADO_GERENCIA: 'SIM', OBS: '' }
+      ];
+      saveLocalState();
+      closeConfigModal();
+      renderRecentRecords();
+      showToast('Dados de exemplo carregados.');
+    }
+
+    // BOOT
+    initSelects();
+    loadLocalState();
+    renderRecentRecords();
+    if (state.apiUrl) {
+      syncFromSheets();
+    }
+  </script>
+</body>
+</html>
