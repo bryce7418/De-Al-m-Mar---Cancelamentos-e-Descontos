@@ -2052,7 +2052,7 @@
         const va = getVal(atualItems.filter(x => x.LOJA === l));
         const d = va - vb;
         const p = vb > 0 ? ((d / vb) * 100).toFixed(1).replace('.', ',') + '%' : '-';
-        const cls = d > 0 ? 'badge-err' : (d < 0 ? 'badge-ok' : 'badge-info');
+        const cls = tipo === 'cancelamentos' ? (d > 0 ? 'badge-err' : (d < 0 ? 'badge-ok' : 'badge-info')) : (d > 0 ? 'badge-warn' : 'badge-ok');
         return `<tr><td><strong>${l}</strong></td><td>${fmtBRL(vb)}</td><td>${fmtBRL(va)}</td><td>${d >= 0 ? '+' : ''}${fmtBRL(d)}</td><td><span class="badge ${cls}">${d > 0 ? '+' : ''}${p}</span></td></tr>`;
       }).join('');
 
@@ -2133,23 +2133,42 @@
       const cTrim = filterByRangeAndLoja(state.cancelamentos, qRange.ini, qRange.fim, 'TODAS');
       const dTrim = filterByRangeAndLoja(state.descontos, qRange.ini, qRange.fim, 'TODAS');
 
+      const cancelTotalsByLoja = LOJAS.map(l =>
+        cTrim.filter(r => r.LOJA === l).reduce((s, r) => s + Number(r.VALOR || 0), 0)
+      );
+      const maxCancelTrim = Math.max(...cancelTotalsByLoja, 0);
+
       const scoreRows = LOJAS.map(loja => {
         const cLoja = cTrim.filter(r => r.LOJA === loja);
         const dLoja = dTrim.filter(r => r.LOJA === loja);
         const totalRegs = cLoja.length + dLoja.length;
+        const vlrCancLoja = cLoja.reduce((s, r) => s + Number(r.VALOR || 0), 0);
+
+        if (totalRegs === 0) {
+          return {
+            loja,
+            totalRegs: 0,
+            vlrCancLoja: 0,
+            pctAss: '0,0',
+            pctId: '0,0',
+            pctConf: '0,0',
+            pontuacaoFinal: 0,
+            semDados: true
+          };
+        }
 
         const assOk = cLoja.filter(r => r.ASSINATURA_GERENCIA === 'SIM').length +
                       dLoja.filter(r => r.ASSINADO_GERENCIA === 'SIM').length;
-        const pctAss = totalRegs > 0 ? (assOk / totalRegs) : 1;
+        const pctAss = assOk / totalRegs;
 
         const idOk = cLoja.filter(r => r.IDENTIFICADO_CORRETAMENTE === 'SIM').length +
                      dLoja.filter(r => String(r.CLIENTE || '').toUpperCase() !== 'NÃO IDENTIFICADO').length;
-        const pctId = totalRegs > 0 ? (idOk / totalRegs) : 1;
+        const pctId = idOk / totalRegs;
 
-        // Conformidade: sem motivo "NÃO IDENTIFICADO" em cancelamentos, sem desconto "LOJISTA" proibido, e sem "NÃO IDENTIFICADO" em descontos
-        const falhasConformidade = cLoja.filter(r => r.MOTIVO_REAL === 'NÃO IDENTIFICADO' || r.MOTIVO_LANCADO === 'NÃO IDENTIFICADO').length +
-                                    dLoja.filter(r => String(r.CLIENTE || '').toUpperCase().includes('LOJISTA') || String(r.CLIENTE || '').toUpperCase() === 'NÃO IDENTIFICADO').length;
-        const pctConf = totalRegs > 0 ? Math.max(0, 1 - (falhasConformidade / totalRegs)) : 1;
+        const impactoVolumeCancel = maxCancelTrim > 0 ? (vlrCancLoja / maxCancelTrim) * 0.35 : 0;
+        const falhasRegistro = cLoja.filter(r => r.MOTIVO_REAL === 'NÃO IDENTIFICADO' || r.MOTIVO_LANCADO === 'NÃO IDENTIFICADO').length +
+                               dLoja.filter(r => String(r.CLIENTE || '').toUpperCase().includes('LOJISTA') || String(r.CLIENTE || '').toUpperCase() === 'NÃO IDENTIFICADO').length;
+        const pctConf = Math.max(0, 1 - (falhasRegistro / totalRegs) - impactoVolumeCancel);
 
         const ptsAss = (pctAss * wAss * 100) / totalPesos;
         const ptsId = (pctId * wId * 100) / totalPesos;
@@ -2159,24 +2178,33 @@
         return {
           loja,
           totalRegs,
-          pctAss: (pctAss * 100).toFixed(1),
-          pctId: (pctId * 100).toFixed(1),
-          pctConf: (pctConf * 100).toFixed(1),
-          pontuacaoFinal
+          vlrCancLoja,
+          pctAss: (pctAss * 100).toFixed(1).replace('.', ','),
+          pctId: (pctId * 100).toFixed(1).replace('.', ','),
+          pctConf: (pctConf * 100).toFixed(1).replace('.', ','),
+          pontuacaoFinal,
+          semDados: false
         };
-      }).sort((a, b) => b.pontuacaoFinal - a.pontuacaoFinal);
+      }).sort((a, b) => {
+        if (a.semDados !== b.semDados) return a.semDados ? 1 : -1;
+        if (b.pontuacaoFinal !== a.pontuacaoFinal) return b.pontuacaoFinal - a.pontuacaoFinal;
+        return a.vlrCancLoja - b.vlrCancLoja;
+      });
 
+      const hasAnyData = scoreRows.some(r => !r.semDados);
       const rankingHtml = scoreRows.map((row, idx) => {
-        const medal = idx === 0 ? '<span class="badge badge-gold">1º Lugar • Destaque</span>' :
+        const medal = row.semDados ? '<span class="badge">Sem Dados</span>' :
+                      (idx === 0 && hasAnyData) ? '<span class="badge badge-gold">1º Lugar • Destaque</span>' :
                       idx === 1 ? '<span class="badge badge-info">2º Lugar</span>' :
                       `<span class="badge">${idx + 1}º Lugar</span>`;
         return `<tr>
           <td>${medal}</td>
           <td><strong>${row.loja}</strong></td>
           <td>${row.totalRegs}</td>
-          <td>${row.pctAss.replace('.', ',')}%</td>
-          <td>${row.pctId.replace('.', ',')}%</td>
-          <td>${row.pctConf.replace('.', ',')}%</td>
+          <td>${fmtBRL(row.vlrCancLoja)}</td>
+          <td>${row.pctAss}%</td>
+          <td>${row.pctId}%</td>
+          <td>${row.pctConf}%</td>
           <td><strong style="font-size:15px; color:var(--navy);">${row.pontuacaoFinal.toFixed(1).replace('.', ',')} pts</strong></td>
         </tr>`;
       }).join('');
@@ -2194,7 +2222,7 @@
           <table>
             <thead>
               <tr>
-                <th>POSIÇÃO</th><th>LOJA</th><th>LANÇAMENTOS</th><th>ASSINATURA GERÊNCIA</th><th>IDENTIFICAÇÃO CORRETA</th><th>CONFORMIDADE</th><th>PONTUAÇÃO TOTAL</th>
+                <th>POSIÇÃO</th><th>LOJA</th><th>LANÇAMENTOS</th><th>CANCELAMENTOS (R$)</th><th>ASSINATURA GERÊNCIA</th><th>IDENTIFICAÇÃO CORRETA</th><th>CONFORMIDADE</th><th>PONTUAÇÃO TOTAL</th>
               </tr>
             </thead>
             <tbody>${rankingHtml}</tbody>
@@ -2202,7 +2230,7 @@
         </div>
 
         <div class="card-subtitle">
-          * Regras de cálculo: <strong>Assinatura Gerência</strong> mede % de lançamentos assinados; <strong>Identificação Correta</strong> mede % de cancelamentos bem identificados e descontos identificados; <strong>Conformidade</strong> penaliza registros sem motivo/cliente identificado ou uso indevido de desconto de lojista no trimestre.
+          * Regras de cálculo: cancelamento é perda operacional — maior volume de cancelamentos (R$) reduz a conformidade e desempata contra a loja que mais cancela. Trimestres sem lançamentos não recebem 100 pts nem selo de destaque.
         </div>
       `;
     }
