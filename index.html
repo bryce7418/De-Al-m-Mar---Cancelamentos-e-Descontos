@@ -2614,13 +2614,13 @@
     }
 
     function readMappingFromUI() {
-      const map = {};
-      document.querySelectorAll('#mappingFieldsGrid select[data-target-key]').forEach(sel => {
-        map[sel.dataset.target-key] = Number(sel.value);
-      });
-      if (state.workbookCache) state.workbookCache.mapping = map;
-      return map;
-    }
+  const map = {};
+  document.querySelectorAll('#mappingFieldsGrid select[data-target-key]').forEach(sel => {
+    map[sel.dataset.targetKey] = Number(sel.value);
+  });
+  if (state.workbookCache) state.workbookCache.mapping = map;
+  return map;
+}
 
     function mapCurrentSheetRows() {
       if (!state.workbookCache || !state.workbookCache.sheets.length) return [];
