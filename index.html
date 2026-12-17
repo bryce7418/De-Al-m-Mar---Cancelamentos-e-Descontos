@@ -2472,7 +2472,7 @@
     // ==================== MAPEAMENTO DE COLUNAS NA IMPORTAÇÃO ====================
     const TARGET_FIELDS_CANCEL = [
       { key: 'LOJA', label: 'Loja', aliases: ['LOJA', 'UNIDADE', 'EMPRESA', 'FILIAL'] },
-      { key: 'DATA', label: 'Data *', aliases: ['DATA', 'DT', 'DATA_LANCAMENTO', 'DATA ACESSO'] },
+      { key: 'DATA', label: 'Data *', aliases: ['DATA', 'DT', 'DATA_LANCAMENTO', 'DATA ACESSO', 'DT_MOV', 'DTMOV'] },
       { key: 'HORA', label: 'Horário (opcional)', aliases: ['HORA', 'HR', 'HORARIO', 'TIME'] },
       { key: 'PRODUTO', label: 'Produto / Item *', aliases: ['PRODUTO', 'ITEM', 'ITEM DE CONSUMO', 'DESCRICAO', 'DESCRIÇÃO'] },
       { key: 'QTD_CANCELADA', label: 'Qtd. Cancelada', aliases: ['QTD', 'QTD_CANCELADA', 'QUANTIDADE', 'QTDE'] },
@@ -2614,13 +2614,55 @@
     }
 
     function readMappingFromUI() {
-  const map = {};
-  document.querySelectorAll('#mappingFieldsGrid select[data-target-key]').forEach(sel => {
-    map[sel.dataset.targetKey] = Number(sel.value);
-  });
-  if (state.workbookCache) state.workbookCache.mapping = map;
-  return map;
-}
+      const map = {};
+      document.querySelectorAll('#mappingFieldsGrid select[data-target-key]').forEach(sel => {
+        map[sel.dataset.target-key] = Number(sel.value);
+      });
+      if (state.workbookCache) state.workbookCache.mapping = map;
+      return map;
+    }
+
+    function smartExtractDateAndTime(rawVal, horaRaw) {
+      let hora = String(horaRaw || '').trim();
+      if (rawVal instanceof Date && !isNaN(rawVal)) {
+        const y = rawVal.getFullYear();
+        const m = String(rawVal.getMonth() + 1).padStart(2, '0');
+        const d = String(rawVal.getDate()).padStart(2, '0');
+        const hh = String(rawVal.getHours()).padStart(2, '0');
+        const mm = String(rawVal.getMinutes()).padStart(2, '0');
+        const ss = String(rawVal.getSeconds()).padStart(2, '0');
+        if (!hora && (hh !== '00' || mm !== '00' || ss !== '00')) {
+          hora = `${hh}:${mm}:${ss}`;
+        }
+        return { iso: `${y}-${m}-${d}`, hora };
+      }
+
+      if (typeof rawVal === 'number' && rawVal > 25000 && rawVal < 60000) {
+        const frac = rawVal - Math.floor(rawVal);
+        if (!hora && frac > 0.00001) {
+          const totalSecs = Math.round(frac * 86400);
+          const hh = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+          const mm = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+          const ss = String(totalSecs % 60).padStart(2, '0');
+          hora = `${hh}:${mm}:${ss}`;
+        }
+        return { iso: toIsoDate(rawVal), hora };
+      }
+
+      const txt = String(rawVal || '').trim();
+      const timeMatch = txt.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+      if (!hora && timeMatch) {
+        hora = timeMatch[1].padStart(8, '0').length === 5 ? timeMatch[1] + ':00' : timeMatch[1];
+      }
+
+      const dateMatchBR = txt.match(/(\d{2}\/\d{2}\/\d{4})/);
+      if (dateMatchBR) return { iso: toIsoDate(dateMatchBR[1]), hora };
+
+      const dateMatchISO = txt.match(/(\d{4}-\d{2}-\d{2})/);
+      if (dateMatchISO) return { iso: dateMatchISO[1], hora };
+
+      return { iso: toIsoDate(txt), hora };
+    }
 
     function mapCurrentSheetRows() {
       if (!state.workbookCache || !state.workbookCache.sheets.length) return [];
@@ -2637,9 +2679,10 @@
       sheetObj.rows.forEach(row => {
         const lojaRaw = getVal(row, 'LOJA');
         const loja = normalizeLojaCode(lojaRaw) || sheetObj.defaultLoja || 'RV';
-        const dataIso = toIsoDate(getVal(row, 'DATA'));
-        const horaRaw = String(getVal(row, 'HORA') || '').trim();
-        if (!dataIso) return;
+        const dtInfo = smartExtractDateAndTime(getVal(row, 'DATA'), getVal(row, 'HORA'));
+        const dataIso = dtInfo.iso;
+        const horaRaw = dtInfo.hora;
+        if (!dataIso || !/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) return;
 
         if (kind === 'cancelamento') {
           const prod = String(getVal(row, 'PRODUTO') || '').trim().toUpperCase();
@@ -2951,6 +2994,640 @@
         showToast('Não foi possível copiar direto; use "Baixar Imagem (PNG)".');
       }
     }
+
+
+    // ==================== EDIÇÃO DE REGISTROS (CANCELAMENTOS & DESCONTOS) ====================
+    state.editingContext = null;
+
+    function ensureEditModalExists() {
+      if (document.getElementById('editRecordModal')) return;
+      const modal = document.createElement('div');
+      modal.className = 'modal-backdrop';
+      modal.id = 'editRecordModal';
+      modal.innerHTML = `
+        <div class="modal-box" style="max-width:660px; max-height:90vh; overflow-y:auto;">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="editModalTitle">Editar Registro</div>
+              <div class="card-subtitle" id="editModalSubtitle">Altere os campos desejados e salve para atualizar base, relatórios e gráficos</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="closeEditModal()">Fechar</button>
+          </div>
+          <form id="editRecordForm" class="grid-form" onsubmit="saveEditedRecord(event)"></form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function closeEditModal() {
+      const m = document.getElementById('editRecordModal');
+      if (m) m.classList.remove('open');
+      state.editingContext = null;
+    }
+
+    function openEditRecordModal(dataset, id) {
+      ensureEditModalExists();
+      const list = dataset === 'cancelamentos' ? state.cancelamentos : state.descontos;
+      const rec = list.find(x => x.ID === id);
+      if (!rec) {
+        showToast('Registro não encontrado para edição.');
+        return;
+      }
+
+      state.editingContext = { dataset, id };
+      const form = document.getElementById('editRecordForm');
+      document.getElementById('editModalTitle').textContent =
+        dataset === 'cancelamentos' ? `Editar Cancelamento (${rec.ID})` : `Editar Desconto (${rec.ID})`;
+
+      if (dataset === 'cancelamentos') {
+        form.innerHTML = `
+          <div class="field">
+            <label for="ed_loja">Loja</label>
+            <select id="ed_loja" required>
+              ${LOJAS.map(l => `<option value="${l}" ${rec.LOJA === l ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed_data">Data</label>
+            <input type="date" id="ed_data" value="${String(rec.DATA || '').slice(0, 10)}" required />
+          </div>
+          <div class="field">
+            <label for="ed_motivo">Motivo Lançado</label>
+            <select id="ed_motivo" required onchange="syncEditMotivoReal()">
+              ${MOTIVOS_CANCELAMENTO.map(m => `<option value="${m}" ${rec.MOTIVO_LANCADO === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed_qtd">QTD Cancelada</label>
+            <input type="number" id="ed_qtd" min="0" step="1" value="${Number(rec.QTD_CANCELADA ?? 1)}" required />
+          </div>
+          <div class="field">
+            <label for="ed_valor">Valor (R$)</label>
+            <input type="number" id="ed_valor" min="0" step="0.01" value="${Number(rec.VALOR ?? 0)}" required />
+          </div>
+          <div class="field">
+            <label for="ed_assinatura">Assinatura Gerência</label>
+            <select id="ed_assinatura">
+              <option value="SIM" ${rec.ASSINATURA_GERENCIA === 'SIM' ? 'selected' : ''}>SIM</option>
+              <option value="NÃO" ${rec.ASSINATURA_GERENCIA !== 'SIM' ? 'selected' : ''}>NÃO</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed_ident">Identificado Corretamente?</label>
+            <select id="ed_ident" onchange="syncEditMotivoReal()">
+              <option value="SIM" ${rec.IDENTIFICADO_CORRETAMENTE === 'SIM' ? 'selected' : ''}>SIM</option>
+              <option value="NÃO" ${rec.IDENTIFICADO_CORRETAMENTE !== 'SIM' ? 'selected' : ''}>NÃO</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed_motivo_real">Motivo Real</label>
+            <select id="ed_motivo_real">
+              ${MOTIVOS_CANCELAMENTO.map(m => `<option value="${m}" ${rec.MOTIVO_REAL === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="ed_produto">Produto</label>
+            <input type="text" id="ed_produto" value="${String(rec.PRODUTO || '').replace(/"/g, '&quot;')}" required />
+          </div>
+          <div class="field span-2">
+            <label for="ed_complemento">Complemento</label>
+            <input type="text" id="ed_complemento" value="${String(rec.COMPLEMENTO || '').replace(/"/g, '&quot;')}" />
+          </div>
+          <div class="field" style="grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+            <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+          </div>
+        `;
+        syncEditMotivoReal();
+      } else {
+        form.innerHTML = `
+          <div class="field">
+            <label for="ed_d_loja">Loja</label>
+            <select id="ed_d_loja" required>
+              ${LOJAS.map(l => `<option value="${l}" ${rec.LOJA === l ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed_d_data">Data</label>
+            <input type="date" id="ed_d_data" value="${String(rec.DATA || '').slice(0, 10)}" required />
+          </div>
+          <div class="field">
+            <label for="ed_d_venda">Vlr. Venda (R$)</label>
+            <input type="number" id="ed_d_venda" min="0" step="0.01" value="${Number(rec.VLR_VENDA ?? 0)}" oninput="calcEditDesc('venda')" required />
+          </div>
+          <div class="field">
+            <label for="ed_d_desc">Vlr. Desconto (R$)</label>
+            <input type="number" id="ed_d_desc" min="0" step="0.01" value="${Number(rec.VLR_DESCONTO ?? 0)}" oninput="calcEditDesc('desc')" required />
+          </div>
+          <div class="field">
+            <label for="ed_d_pct">Percentual (%)</label>
+            <input type="number" id="ed_d_pct" min="0" max="100" step="0.01" value="${Number((Number(rec.PERCENTUAL || 0) * 100).toFixed(2))}" oninput="calcEditDesc('pct')" required />
+          </div>
+          <div class="field">
+            <label for="ed_d_final">Vlr. Final (R$)</label>
+            <input type="number" id="ed_d_final" min="0" step="0.01" value="${Number(rec.VLR_FINAL ?? 0)}" readonly />
+          </div>
+          <div class="field span-2">
+            <label for="ed_d_cliente">Cliente / Tipo Desconto</label>
+            <select id="ed_d_cliente" required>
+              ${TIPOS_DESCONTO.map(t => `<option value="${t.nome}" ${rec.CLIENTE === t.nome ? 'selected' : ''}>${t.nome}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed_d_assinado">Assinado pela Gerência</label>
+            <select id="ed_d_assinado">
+              <option value="SIM" ${rec.ASSINADO_GERENCIA === 'SIM' ? 'selected' : ''}>SIM</option>
+              <option value="NÃO" ${rec.ASSINADO_GERENCIA !== 'SIM' ? 'selected' : ''}>NÃO</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="ed_d_obs">Obs / Complemento</label>
+            <input type="text" id="ed_d_obs" value="${String(rec.OBS || '').replace(/"/g, '&quot;')}" />
+          </div>
+          <div class="field" style="grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+            <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+          </div>
+        `;
+      }
+
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function syncEditMotivoReal() {
+      const ident = document.getElementById('ed_ident');
+      const mot = document.getElementById('ed_motivo');
+      const real = document.getElementById('ed_motivo_real');
+      if (!ident || !mot || !real) return;
+      if (ident.value === 'SIM') {
+        real.value = mot.value;
+        real.disabled = true;
+      } else {
+        real.disabled = false;
+      }
+    }
+
+    function calcEditDesc(source) {
+      const vendaEl = document.getElementById('ed_d_venda');
+      const descEl = document.getElementById('ed_d_desc');
+      const pctEl = document.getElementById('ed_d_pct');
+      const finalEl = document.getElementById('ed_d_final');
+      if (!vendaEl || !descEl || !pctEl || !finalEl) return;
+
+      const venda = Number(vendaEl.value || 0);
+      let desc = Number(descEl.value || 0);
+      let pct = Number(pctEl.value || 0);
+
+      if (source === 'pct' && venda > 0) {
+        desc = Number((venda * (pct / 100)).toFixed(2));
+        descEl.value = desc.toFixed(2);
+      } else if ((source === 'desc' || source === 'venda') && venda > 0) {
+        pct = Number(((desc / venda) * 100).toFixed(2));
+        pctEl.value = pct.toFixed(2);
+      }
+      finalEl.value = Math.max(0, venda - desc).toFixed(2);
+    }
+
+    async function saveEditedRecord(e) {
+      e.preventDefault();
+      if (!state.editingContext) return;
+      const { dataset, id } = state.editingContext;
+
+      if (dataset === 'cancelamentos') {
+        const idx = state.cancelamentos.findIndex(x => x.ID === id);
+        if (idx === -1) return;
+        const ident = document.getElementById('ed_ident').value;
+        const motivoLanc = document.getElementById('ed_motivo').value;
+        const motivoReal = ident === 'SIM' ? motivoLanc : document.getElementById('ed_motivo_real').value;
+
+        const updated = {
+          ...state.cancelamentos[idx],
+          LOJA: document.getElementById('ed_loja').value,
+          DATA: document.getElementById('ed_data').value,
+          MOTIVO_LANCADO: motivoLanc,
+          QTD_CANCELADA: Number(document.getElementById('ed_qtd').value || 0),
+          VALOR: Number(document.getElementById('ed_valor').value || 0),
+          ASSINATURA_GERENCIA: document.getElementById('ed_assinatura').value,
+          IDENTIFICADO_CORRETAMENTE: ident,
+          MOTIVO_REAL: motivoReal,
+          PRODUTO: document.getElementById('ed_produto').value.trim().toUpperCase(),
+          COMPLEMENTO: document.getElementById('ed_complemento').value.trim()
+        };
+        state.cancelamentos[idx] = updated;
+        saveLocalState();
+        await postToSheets({ action: 'updateRecord', dataset: 'cancelamentos', id, record: updated });
+      } else {
+        const idx = state.descontos.findIndex(x => x.ID === id);
+        if (idx === -1) return;
+        const venda = Number(document.getElementById('ed_d_venda').value || 0);
+        const desc = Number(document.getElementById('ed_d_desc').value || 0);
+        const pct = Number(document.getElementById('ed_d_pct').value || 0) / 100;
+        const vFinal = Math.max(0, Number((venda - desc).toFixed(2)));
+
+        const updated = {
+          ...state.descontos[idx],
+          LOJA: document.getElementById('ed_d_loja').value,
+          DATA: document.getElementById('ed_d_data').value,
+          VLR_VENDA: venda,
+          VLR_DESCONTO: desc,
+          PERCENTUAL: Number(pct.toFixed(4)),
+          VLR_FINAL: vFinal,
+          CLIENTE: document.getElementById('ed_d_cliente').value,
+          ASSINADO_GERENCIA: document.getElementById('ed_d_assinado').value,
+          OBS: document.getElementById('ed_d_obs').value.trim()
+        };
+        state.descontos[idx] = updated;
+        saveLocalState();
+        await postToSheets({ action: 'updateRecord', dataset: 'descontos', id, record: updated });
+      }
+
+      closeEditModal();
+      renderAuditTable();
+      renderRecentRecords();
+      if (document.getElementById('view-relatorio').classList.contains('active')) renderWeeklyReport();
+      if (document.getElementById('view-comparativo').classList.contains('active')) renderComparison();
+      if (document.getElementById('view-premiacao').classList.contains('active')) renderQuarterlyScoreboard();
+      showToast('Registro editado com sucesso.');
+    }
+
+    // Injeta botão "Editar" em todas as linhas da Base & Auditoria e Últimos Lançamentos
+    const _origRenderAuditWithEdit = renderAuditTable;
+    renderAuditTable = function() {
+      _origRenderAuditWithEdit();
+      const ds = document.getElementById('aud_dataset').value;
+      const loja = document.getElementById('aud_loja').value;
+      const ass = document.getElementById('aud_assinatura').value;
+      const busca = document.getElementById('aud_busca').value.trim().toUpperCase();
+      const audIni = (document.getElementById('aud_ini') || {}).value || '';
+      const audFim = (document.getElementById('aud_fim') || {}).value || '';
+      const list = (ds === 'cancelamentos' ? state.cancelamentos : state.descontos).filter(r => {
+        if (loja !== 'TODAS' && r.LOJA !== loja) return false;
+        const flagAss = r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO';
+        if (ass !== 'TODAS' && flagAss !== ass) return false;
+        const d = String(r.DATA || '').slice(0, 10);
+        if (audIni && d < audIni) return false;
+        if (audFim && d > audFim) return false;
+        if (busca && !JSON.stringify(r).toUpperCase().includes(busca)) return false;
+        return true;
+      });
+
+      const trs = document.querySelectorAll('#auditTableContainer tbody tr');
+      trs.forEach((tr, idx) => {
+        const rec = list[idx];
+        if (!rec) return;
+        const actionCell = tr.lastElementChild;
+        if (actionCell && !actionCell.dataset.hasEditBtn) {
+          actionCell.dataset.hasEditBtn = '1';
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-outline btn-sm';
+          editBtn.style.marginRight = '5px';
+          editBtn.textContent = 'Editar';
+          editBtn.onclick = () => openEditRecordModal(ds, rec.ID);
+          actionCell.insertBefore(editBtn, actionCell.firstChild);
+        }
+      });
+    };
+
+    // ==================== IMPORTAÇÃO DE PLANILHA RESUMO DIÁRIO (3LM AUDITADO) & CRUZAMENTO ====================
+    state.daily3LMCancelamentos = JSON.parse(localStorage.getItem('alemmar_3lm_daily_canc_v1') || '[]');
+    state.daily3LMDescontos = JSON.parse(localStorage.getItem('alemmar_3lm_daily_desc_v1') || '[]');
+
+    function saveDaily3LMState() {
+      localStorage.setItem('alemmar_3lm_daily_canc_v1', JSON.stringify(state.daily3LMCancelamentos));
+      localStorage.setItem('alemmar_3lm_daily_desc_v1', JSON.stringify(state.daily3LMDescontos));
+    }
+
+    function parseBrazilianDateLoose(rawVal) {
+      if (!rawVal) return '';
+      if (rawVal instanceof Date && !isNaN(rawVal)) {
+        const y = rawVal.getFullYear();
+        const m = String(rawVal.getMonth() + 1).padStart(2, '0');
+        const d = String(rawVal.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      if (typeof rawVal === 'number' && rawVal > 25000 && rawVal < 60000) {
+        return toIsoDate(rawVal);
+      }
+      const txt = String(rawVal).trim();
+      const fullBR = txt.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (fullBR) return `${fullBR[3]}-${fullBR[2]}-${fullBR[1]}`;
+      const iso = txt.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+      const shortBR = txt.match(/^(\d{1,2})\/([a-zA-ZçÇ]{3,})$/);
+      if (shortBR) {
+        const months = {
+          jan: '01', fev: '02', mar: '03', abr: '04', mai: '05', jun: '06',
+          jul: '07', ago: '08', set: '09', out: '10', nov: '11', dez: '12'
+        };
+        const mKey = shortBR[2].slice(0, 3).toLowerCase();
+        if (months[mKey]) {
+          const dayStr = shortBR[1].padStart(2, '0');
+          return `2026-${months[mKey]}-${dayStr}`;
+        }
+      }
+      return '';
+    }
+
+    function parseDashOrMoneyBR(raw) {
+      if (raw === null || raw === undefined) return 0;
+      const s = String(raw).trim();
+      if (!s || s === '-' || s === 'R$' || s === 'R$ -') return 0;
+      return parseMoneyBR(s);
+    }
+
+    // Estende parseSpreadsheetWorkbook para reconhecer abas resumo tipo "CANCELAMENTOS VALOR" / "DESCONTOS VALOR" (LOJA | DATA | QTD | VALOR)
+    const _origParseWBForDaily = parseSpreadsheetWorkbook;
+    parseSpreadsheetWorkbook = function(wb, forcedKind, fileName) {
+      const result = _origParseWBForDaily(wb, forcedKind, fileName);
+      if (state.workbookCache && state.workbookCache.sheets) {
+        state.workbookCache.sheets.forEach(sh => {
+          const upperName = sh.sheetName.trim().toUpperCase();
+          const hJoined = sh.headers.join(' ').toUpperCase();
+          const isDailySummarySheet =
+            upperName.includes('CANCELAMENTOS VALOR') ||
+            upperName.includes('DESCONTOS VALOR') ||
+            (hJoined.includes('LOJA') && hJoined.includes('DATA') && hJoined.includes('QTD') && hJoined.includes('VALOR'));
+
+          if (isDailySummarySheet) {
+            sh._isDailySummary = true;
+            if (upperName.includes('DESCONTOS') || hJoined.includes('VALOR DESCONTO') || hJoined.includes('VALOR VENDA')) {
+              sh._dailyKind = 'desconto';
+            } else {
+              sh._dailyKind = 'cancelamento';
+            }
+          }
+        });
+
+        const activeSh = state.workbookCache.sheets[state.workbookCache.activeSheetIndex] || state.workbookCache.sheets[0];
+        if (activeSh && activeSh._isDailySummary) {
+          state.workbookCache.kind = activeSh._dailyKind;
+          state.importKind = activeSh._dailyKind;
+          state.importRows = parseDailySummarySheetRows(activeSh);
+          matchAgainstExistingBase();
+          return { kind: state.importKind, rows: state.importRows };
+        }
+      }
+      return result;
+    };
+
+    function parseDailySummarySheetRows(sheetObj) {
+      const headersUpper = sheetObj.headers.map(h => String(h || '').trim().toUpperCase());
+      const idxLoja = headersUpper.findIndex(h => h === 'LOJA' || h.includes('LOJA'));
+      const idxData = headersUpper.findIndex(h => h === 'DATA' || h.includes('DATA'));
+      const idxQtd = headersUpper.findIndex(h => h === 'QTD' || h.includes('QTD') || h.includes('QUANT'));
+      const idxVal = headersUpper.findIndex(h => h === 'VALOR' || (h.includes('VALOR') && !h.includes('VENDA') && !h.includes('DESCONTO')));
+      const idxVenda = headersUpper.findIndex(h => h.includes('VENDA'));
+      const idxDesc = headersUpper.findIndex(h => h.includes('DESCONTO'));
+
+      const out = [];
+      sheetObj.rows.forEach(row => {
+        const loja = normalizeLojaCode(row[idxLoja >= 0 ? idxLoja : 0]);
+        const dataIso = parseBrazilianDateLoose(row[idxData >= 0 ? idxData : 1]);
+        if (!loja || !dataIso) return;
+
+        const qtd = Number(String(row[idxQtd >= 0 ? idxQtd : 2] ?? 0).replace(',', '.')) || 0;
+
+        if (sheetObj._dailyKind === 'desconto') {
+          const vVenda = parseDashOrMoneyBR(row[idxVenda >= 0 ? idxVenda : 3]);
+          const vDesc = parseDashOrMoneyBR(row[idxDesc >= 0 ? idxDesc : 4]);
+          const pct = vVenda > 0 ? Number((vDesc / vVenda).toFixed(4)) : 0;
+          out.push({
+            _selected: true,
+            _status: 'RESUMO 3LM',
+            _sugestaoNota: `Resumo Diário 3LM (${sheetObj.sheetName})`,
+            _isDailySummary: true,
+            LOJA: loja,
+            DATA: dataIso,
+            QTD: qtd,
+            VLR_VENDA: vVenda,
+            VLR_DESCONTO: vDesc,
+            PERCENTUAL: pct,
+            VLR_FINAL: Math.max(0, Number((vVenda - vDesc).toFixed(2))),
+            CLIENTE: 'CONSOLIDADO 3LM (DIA)',
+            ASSINADO_GERENCIA: 'SIM',
+            OBS: `Importado de ${sheetObj.sheetName} (${qtd} ocor.)`
+          });
+        } else {
+          const valor = parseDashOrMoneyBR(row[idxVal >= 0 ? idxVal : 3]);
+          out.push({
+            _selected: true,
+            _status: 'RESUMO 3LM',
+            _sugestaoNota: `Resumo Diário 3LM (${sheetObj.sheetName})`,
+            _isDailySummary: true,
+            LOJA: loja,
+            DATA: dataIso,
+            MOTIVO_LANCADO: 'CONSOLIDADO 3LM',
+            COMPLEMENTO: `Resumo diário auditado (${sheetObj.sheetName})`,
+            PRODUTO: `RESUMO DIÁRIO 3LM (${qtd} ITENS)`,
+            QTD_CANCELADA: qtd,
+            ASSINATURA_GERENCIA: 'SIM',
+            IDENTIFICADO_CORRETAMENTE: 'SIM',
+            MOTIVO_REAL: 'CONSOLIDADO 3LM',
+            VALOR: valor
+          });
+        }
+      });
+      return out;
+    }
+
+    const _origOnSheetChangeDaily = onImportSheetChange;
+    onImportSheetChange = function() {
+      if (!state.workbookCache) return;
+      state.workbookCache.activeSheetIndex = Number(document.getElementById('importSheetSelect').value || 0);
+      const activeSh = state.workbookCache.sheets[state.workbookCache.activeSheetIndex];
+      if (activeSh && activeSh._isDailySummary) {
+        document.getElementById('columnMappingPanel').style.display = 'none';
+        state.importKind = activeSh._dailyKind;
+        state.importRows = parseDailySummarySheetRows(activeSh);
+        matchAgainstExistingBase();
+        renderImportPreview();
+        showToast(`Aba resumo "${activeSh.sheetName}" carregada (${state.importRows.length} linhas dia/loja).`);
+        return;
+      }
+      _origOnSheetChangeDaily();
+    };
+
+    const _origConfirmImport = confirmImportSelected;
+    confirmImportSelected = async function() {
+      const selected = state.importRows.filter(r => r._selected);
+      if (!selected.length) { showToast('Selecione pelo menos um item para importar.'); return; }
+
+      const isDaily = selected.some(r => r._isDailySummary);
+      if (isDaily) {
+        const cleanDaily = selected.map(r => {
+          const copy = { ...r };
+          delete copy._selected;
+          delete copy._status;
+          delete copy._sugestaoNota;
+          delete copy._isDailySummary;
+          copy.ID = '3LM-DIA-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+          return copy;
+        });
+
+        if (state.importKind === 'desconto') {
+          cleanDaily.forEach(nd => {
+            const idx = state.daily3LMDescontos.findIndex(x => x.LOJA === nd.LOJA && x.DATA === nd.DATA);
+            if (idx >= 0) state.daily3LMDescontos[idx] = nd;
+            else state.daily3LMDescontos.push(nd);
+          });
+        } else {
+          cleanDaily.forEach(nc => {
+            const idx = state.daily3LMCancelamentos.findIndex(x => x.LOJA === nc.LOJA && x.DATA === nc.DATA);
+            if (idx >= 0) state.daily3LMCancelamentos[idx] = nc;
+            else state.daily3LMCancelamentos.push(nc);
+          });
+        }
+
+        saveDaily3LMState();
+        clearImportPreview();
+        renderDailyReconciliationPanel();
+        showToast(`${cleanDaily.length} linha(s) de resumo diário 3LM gravadas para cruzamento com notas manuais!`);
+        return;
+      }
+
+      await _origConfirmImport();
+      renderDailyReconciliationPanel();
+    };
+
+    // ==================== PAINEL DE CONCILIAÇÃO MANUAL x 3LM ====================
+    function renderDailyReconciliationPanel() {
+      const baseCard = document.querySelector('#view-base .card');
+      if (!baseCard) return;
+
+      let recBox = document.getElementById('reconciliation3LMBox');
+      if (!recBox) {
+        recBox = document.createElement('div');
+        recBox.className = 'card';
+        recBox.id = 'reconciliation3LMBox';
+        baseCard.parentNode.insertBefore(recBox, baseCard);
+      }
+
+      const lojaFilter = (document.getElementById('aud_loja') || {}).value || 'TODAS';
+      const iniFilter = (document.getElementById('aud_ini') || {}).value || '';
+      const fimFilter = (document.getElementById('aud_fim') || {}).value || '';
+
+      // Agrupa lançamentos manuais por LOJA + DATA
+      const manualByKey = {};
+      state.cancelamentos.forEach(r => {
+        const d = String(r.DATA || '').slice(0, 10);
+        if (!d) return;
+        const key = `${r.LOJA}|${d}`;
+        if (!manualByKey[key]) manualByKey[key] = { loja: r.LOJA, data: d, manualQtd: 0, manualValor: 0, manualCount: 0, t3lmQtd: 0, t3lmValor: 0 };
+        manualByKey[key].manualQtd += Number(r.QTD_CANCELADA || 0);
+        manualByKey[key].manualValor += Number(r.VALOR || 0);
+        manualByKey[key].manualCount += 1;
+      });
+
+      state.daily3LMCancelamentos.forEach(t => {
+        const d = String(t.DATA || '').slice(0, 10);
+        if (!d) return;
+        const key = `${t.LOJA}|${d}`;
+        if (!manualByKey[key]) manualByKey[key] = { loja: t.LOJA, data: d, manualQtd: 0, manualValor: 0, manualCount: 0, t3lmQtd: 0, t3lmValor: 0 };
+        manualByKey[key].t3lmQtd = Number(t.QTD || 0);
+        manualByKey[key].t3lmValor = Number(t.VALOR || 0);
+      });
+
+      const rows = Object.values(manualByKey)
+        .filter(item => {
+          if (lojaFilter !== 'TODAS' && item.loja !== lojaFilter) return false;
+          if (iniFilter && item.data < iniFilter) return false;
+          if (fimFilter && item.data > fimFilter) return false;
+          return true;
+        })
+        .sort((a, b) => b.data.localeCompare(a.data) || a.loja.localeCompare(b.loja));
+
+      const missingInManual = rows.filter(r => r.t3lmValor > 0.01 && r.manualValor <= 0.01);
+      const diffRows = rows.filter(r => Math.abs(r.manualValor - r.t3lmValor) > 0.02 || r.manualQtd !== r.t3lmQtd);
+
+      const tableRowsHtml = rows.length ? rows.map(r => {
+        const diffVal = Number((r.manualValor - r.t3lmValor).toFixed(2));
+        const diffQtd = r.manualQtd - r.t3lmQtd;
+        let statusBadge = '<span class="badge badge-ok">Conciliado</span>';
+        let rowClass = 'row-matched';
+
+        if (r.t3lmValor > 0.01 && r.manualValor <= 0.01) {
+          statusBadge = '<span class="badge badge-err">Faltando Nota Manual (Tem no 3LM)</span>';
+          rowClass = 'row-missing';
+        } else if (Math.abs(diffVal) > 0.02 || diffQtd !== 0) {
+          statusBadge = '<span class="badge badge-warn">Divergência (Conferir)</span>';
+          rowClass = 'row-missing';
+        }
+
+        const quickFixBtn = (r.t3lmValor > 0.01 && r.manualValor <= 0.01)
+          ? `<button type="button" class="btn btn-primary btn-sm" onclick="createManualFrom3LM('${r.loja}', '${r.data}', ${r.t3lmQtd || 1}, ${r.t3lmValor})">Lançar Nota Faltante</button>`
+          : `<span class="card-subtitle">-</span>`;
+
+        return `<tr class="${rowClass}">
+          <td><strong>${r.loja}</strong></td>
+          <td>${fmtDateBR(r.data)}</td>
+          <td>${r.manualQtd} (${r.manualCount} reg.)</td>
+          <td>${fmtBRL(r.manualValor)}</td>
+          <td>${r.t3lmQtd}</td>
+          <td>${fmtBRL(r.t3lmValor)}</td>
+          <td><strong style="color:${Math.abs(diffVal) > 0.02 ? 'var(--danger)' : 'var(--success)'};">${diffVal >= 0 ? '+' : ''}${fmtBRL(diffVal)}</strong> (${diffQtd >= 0 ? '+' : ''}${diffQtd} qtd)</td>
+          <td>${statusBadge}</td>
+          <td class="no-print">${quickFixBtn}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="9" style="text-align:center; color:var(--muted); padding:14px;">Importe sua planilha resumo diário (ex.: <em>CANCELAMENTOS VALOR</em>) na aba <strong>Lançamento &amp; 3LM</strong> para cruzar automaticamente com os lançamentos manuais.</td></tr>`;
+
+      recBox.innerHTML = `
+        <div class="card-header">
+          <div>
+            <div class="card-title">Cruzamento Automático: Lançamentos Manuais × Resumo 3LM</div>
+            <div class="card-subtitle">Sinaliza dias/lojas com lançamentos faltantes nas notas manuais, sobras ou diferenças de valor/quantidade</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-info">Linhas Cruzadas: ${rows.length}</span>
+            <span class="badge badge-err">Sem Nota Manual: ${missingInManual.length}</span>
+            <span class="badge badge-warn">Com Divergência: ${diffRows.length}</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Loja</th><th>Data</th><th>Manual (Qtd)</th><th>Manual (R$)</th><th>3LM Resumo (Qtd)</th><th>3LM Resumo (R$)</th><th>Diferença</th><th>Diagnóstico</th><th class="no-print">Ação Rápida</th>
+              </tr>
+            </thead>
+            <tbody>${tableRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function createManualFrom3LM(loja, dataIso, qtd, valor) {
+      const item = {
+        ID: 'CANC-' + Date.now().toString(36).toUpperCase(),
+        LOJA: loja,
+        DATA: dataIso,
+        MOTIVO_LANCADO: 'NÃO IDENTIFICADO',
+        COMPLEMENTO: 'Lançado a partir do cruzamento com 3LM (nota manual faltante)',
+        PRODUTO: 'AJUSTE / COMANDA FALTANTE 3LM',
+        QTD_CANCELADA: Number(qtd || 1),
+        ASSINATURA_GERENCIA: 'NÃO',
+        IDENTIFICADO_CORRETAMENTE: 'NÃO',
+        MOTIVO_REAL: 'NÃO IDENTIFICADO',
+        VALOR: Number(valor || 0)
+      };
+      stampLaunchOrder(item);
+      state.cancelamentos.unshift(item);
+      saveLocalState();
+      await postToSheets({ action: 'addCancelamentos', items: [item] });
+      renderAuditTable();
+      renderRecentRecords();
+      renderDailyReconciliationPanel();
+      showToast(`Nota manual criada para ${loja} em ${fmtDateBR(dataIso)} (${fmtBRL(valor)}). Agora você pode clicar em Editar para detalhar.`);
+    }
+
+    const _origRenderAuditBeforeRec = renderAuditTable;
+    renderAuditTable = function() {
+      _origRenderAuditBeforeRec();
+      renderDailyReconciliationPanel();
+    };
+
+    // Inicializa painel de cruzamento na carga
+    renderDailyReconciliationPanel();
 
     initSelects();
     loadLocalState();
