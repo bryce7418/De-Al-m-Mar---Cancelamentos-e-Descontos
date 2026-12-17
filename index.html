@@ -869,6 +869,14 @@
             </select>
           </div>
           <div class="field">
+            <label for="aud_ini">Data Início</label>
+            <input type="date" id="aud_ini" onchange="renderAuditTable()" />
+          </div>
+          <div class="field">
+            <label for="aud_fim">Data Fim</label>
+            <input type="date" id="aud_fim" onchange="renderAuditTable()" />
+          </div>
+          <div class="field">
             <label for="aud_busca">Busca Livre</label>
             <input type="text" id="aud_busca" placeholder="Produto, cliente, obs, motivo..." oninput="renderAuditTable()" />
           </div>
@@ -926,9 +934,12 @@
         <label for="apiUrlInput">URL do Aplicativo Web (Apps Script)</label>
         <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn btn-outline" onclick="loadSampleDemoData()">Carregar Dados de Exemplo</button>
-        <button class="btn btn-primary" onclick="saveApiUrlAndSync()">Salvar e Sincronizar</button>
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <button class="btn btn-outline" onclick="pushLocalDataToSheets()">Enviar Base Local → Sheets</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline" onclick="loadSampleDemoData()">Carregar Dados de Exemplo</button>
+          <button class="btn btn-primary" onclick="saveApiUrlAndSync()">Salvar e Sincronizar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1188,8 +1199,17 @@
       if (!state.apiUrl) { updateSyncStatus(); return; }
       updateSyncStatus('sync', 'Sincronizando...');
       try {
-        const res = await fetch(`${state.apiUrl}?action=listAll`);
-        const data = await res.json();
+        const sep = state.apiUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${state.apiUrl}${sep}action=listAll`, { method: 'GET', redirect: 'follow' });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          updateSyncStatus('err', 'Resposta inválida (verifique permissão)');
+          showToast('O Apps Script retornou HTML em vez de JSON. Confira se o acesso está como "Qualquer pessoa".');
+          return;
+        }
         if (data.ok) {
           state.cancelamentos = data.cancelamentos || [];
           state.descontos = data.descontos || [];
@@ -1199,9 +1219,33 @@
           showToast('Dados sincronizados com o Google Sheets.');
         } else {
           updateSyncStatus('err', 'Erro na API');
+          showToast('Erro retornado pela API do Sheets.');
         }
       } catch (err) {
         updateSyncStatus('err', 'Falha de Rede');
+        showToast('Falha de rede/CORS: no Apps Script, implante como "Qualquer pessoa" e use a URL terminada em /exec.');
+      }
+    }
+
+    async function pushLocalDataToSheets() {
+      if (!state.apiUrl) {
+        showToast('Cole e salve a URL do Apps Script primeiro.');
+        return;
+      }
+      updateSyncStatus('sync', 'Enviando base local...');
+      let enviados = 0;
+      if (state.cancelamentos.length) {
+        const okC = await postToSheets({ action: 'addCancelamentos', items: state.cancelamentos });
+        if (okC) enviados += state.cancelamentos.length;
+      }
+      if (state.descontos.length) {
+        const okD = await postToSheets({ action: 'addDescontos', items: state.descontos });
+        if (okD) enviados += state.descontos.length;
+      }
+      if (enviados > 0) {
+        showToast(`${enviados} registro(s) locais enviados para o Google Sheets!`);
+      } else {
+        showToast('Nenhum registro local encontrado para enviar.');
       }
     }
 
@@ -2171,10 +2215,15 @@
       const busca = document.getElementById('aud_busca').value.trim().toUpperCase();
       const container = document.getElementById('auditTableContainer');
 
+      const audIni = (document.getElementById('aud_ini') || {}).value || '';
+      const audFim = (document.getElementById('aud_fim') || {}).value || '';
       const list = (ds === 'cancelamentos' ? state.cancelamentos : state.descontos).filter(r => {
         if (loja !== 'TODAS' && r.LOJA !== loja) return false;
         const flagAss = r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO';
         if (ass !== 'TODAS' && flagAss !== ass) return false;
+        const d = String(r.DATA || '').slice(0, 10);
+        if (audIni && d < audIni) return false;
+        if (audFim && d > audFim) return false;
         if (busca && !JSON.stringify(r).toUpperCase().includes(busca)) return false;
         return true;
       });
@@ -2223,7 +2272,10 @@
       const ass = document.getElementById('aud_assinatura').value;
       const meta = document.getElementById('auditPrintMeta');
       const header = document.getElementById('auditPrintHeader');
-      meta.textContent = `Tabela: ${ds} | Loja: ${loja} | Assinatura: ${ass} | Emitido em: ${new Date().toLocaleString('pt-BR')}`;
+      const audIni = document.getElementById('aud_ini').value;
+      const audFim = document.getElementById('aud_fim').value;
+      const perTxt = (audIni || audFim) ? `${fmtDateBR(audIni) || 'Início'} a ${fmtDateBR(audFim) || 'Hoje'}` : 'Todo o período';
+      meta.textContent = `Tabela: ${ds} | Loja: ${loja} | Período: ${perTxt} | Assinatura: ${ass} | Emitido em: ${new Date().toLocaleString('pt-BR')}`;
       header.style.display = 'block';
       window.print();
       setTimeout(() => { header.style.display = 'none'; }, 500);
@@ -2667,10 +2719,15 @@
       const busca = document.getElementById('aud_busca').value.trim().toUpperCase();
       const container = document.getElementById('auditTableContainer');
 
+      const audIni = (document.getElementById('aud_ini') || {}).value || '';
+      const audFim = (document.getElementById('aud_fim') || {}).value || '';
       const list = (ds === 'cancelamentos' ? state.cancelamentos : state.descontos).filter(r => {
         if (loja !== 'TODAS' && r.LOJA !== loja) return false;
         const flagAss = r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO';
         if (ass !== 'TODAS' && flagAss !== ass) return false;
+        const d = String(r.DATA || '').slice(0, 10);
+        if (audIni && d < audIni) return false;
+        if (audFim && d > audFim) return false;
         if (busca && !JSON.stringify(r).toUpperCase().includes(busca)) return false;
         return true;
       });
