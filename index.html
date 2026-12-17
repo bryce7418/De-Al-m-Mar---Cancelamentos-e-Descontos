@@ -396,6 +396,37 @@
 
     .modal-backdrop.open { display: flex; }
 
+
+    .mapping-box {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .mapping-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .occurrence-preview-wrap {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      max-height: 340px;
+      overflow: auto;
+      text-align: center;
+    }
+    .occurrence-preview-wrap img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid #CBD2DC;
+    }
+
     .modal-box {
       background: #fff;
       border-radius: var(--radius);
@@ -576,17 +607,32 @@
           <div>
             <div class="card-title">Importador 3LM &amp; Histórico de Planilhas (.XLSX / .CSV / .PDF)</div>
             <div class="card-subtitle">
-              Importe relatórios do 3LM com cruzamento anti-duplicidade ou carregue suas planilhas antigas (<em>RV, PSB, BARRA, SDB</em>) para reaproveitar o histórico.
+              Mapeie as colunas de qualquer planilha/CSV na hora de importar, evite duplicidades e reaproveite suas abas (<em>RV, PSB, BARRA, SDB</em>).
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <select id="importTipoForcado" style="width:auto;">
+            <select id="importTipoForcado" style="width:auto;" onchange="rematchAndRenderMapper()">
               <option value="auto">Detectar Tipo / Planilha Automaticamente</option>
               <option value="cancelamento">Forçar: Cancelamentos</option>
               <option value="desconto">Forçar: Descontos</option>
             </select>
             <button class="btn btn-outline btn-sm" onclick="clearImportPreview()">Limpar Grade</button>
           </div>
+        </div>
+
+        <div id="columnMappingPanel" class="mapping-box" style="display:none;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <strong style="color:var(--navy); font-size:13px;">Mapeamento de Colunas da Planilha / CSV</strong>
+              <div class="card-subtitle">Vincule as colunas do arquivo importado aos campos do sistema (com detecção automática inteligente)</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <label for="importSheetSelect" style="margin:0;">Aba / Origem:</label>
+              <select id="importSheetSelect" style="width:auto;" onchange="onImportSheetChange()"></select>
+              <button class="btn btn-primary btn-sm" onclick="applyColumnMapping()">Aplicar Mapeamento</button>
+            </div>
+          </div>
+          <div id="mappingFieldsGrid" class="mapping-grid"></div>
         </div>
 
         <div class="dropzone" id="dropzone3lm" onclick="document.getElementById('fileImportInput').click()">
@@ -613,8 +659,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Últimos Lançamentos na Base</div>
-            <div class="card-subtitle">Conferência rápida dos registros mais recentes</div>
+            <div class="card-title">Últimos Lançamentos na Base (Por Ordem de Lançamento)</div>
+            <div class="card-subtitle">Ordenados pelo momento em que cada lançamento entrou no sistema (não pela data da comanda)</div>
           </div>
         </div>
         <div class="table-wrap" id="recentRecordsTable"></div>
@@ -787,9 +833,10 @@
         <div class="card-header">
           <div>
             <div class="card-title">Base de Dados &amp; Auditoria</div>
-            <div class="card-subtitle">Filtre pendências de assinatura, erros de identificação, exporte em CSV ou gere PDF de auditoria</div>
+            <div class="card-subtitle">Filtre pendências, envie ocorrência em imagem para a gerente, edite complementos ou exporte CSV/PDF</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+            <button class="btn btn-primary btn-sm" onclick="openOccurrenceModal()">Enviar ocorrência</button>
             <button class="btn btn-outline btn-sm" onclick="exportCurrentBaseCSV()">Exportar CSV</button>
             <button class="btn btn-gold btn-sm" onclick="printAuditPDF()">Extrair em PDF</button>
           </div>
@@ -837,6 +884,33 @@
     </section>
 
   </main>
+
+  <!-- MODAL ENVIAR OCORRÊNCIA (IMAGEM + EDIÇÃO DE COMPLEMENTO) -->
+  <div class="modal-backdrop" id="occurrenceModal">
+    <div class="modal-box" style="max-width:720px; max-height:90vh; overflow-y:auto;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Enviar Ocorrência para a Gerente</div>
+          <div class="card-subtitle">Gere a imagem com data, horário, valores e complemento — e edite o complemento direto no sistema</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeOccurrenceModal()">Fechar</button>
+      </div>
+
+      <div id="occurrenceEditList" style="margin-bottom:14px;"></div>
+
+      <div class="occurrence-preview-wrap">
+        <img id="occurrenceImgPreview" alt="Prévia da ocorrência em imagem" />
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="regenerateOccurrenceImage()">Atualizar Imagem</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="copyOccurrenceImage()">Copiar Imagem</button>
+          <button class="btn btn-gold btn-sm" onclick="downloadOccurrenceImage()">Baixar Imagem (PNG)</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL CONFIGURAÇÃO APPS SCRIPT -->
   <div class="modal-backdrop" id="configModal">
@@ -2205,6 +2279,592 @@
       closeConfigModal();
       renderRecentRecords();
       showToast('Dados de exemplo carregados.');
+    }
+
+
+    // ==================== MELHORIAS: MAPEAMENTO, OCORRÊNCIAS E ORDENAÇÃO POR LANÇAMENTO ====================
+    state.workbookCache = null;
+    state.selectedAuditIds = new Set();
+    state.occurrenceItems = [];
+
+    function stampLaunchOrder(item) {
+      if (!item._seq) {
+        state._seqCounter = (state._seqCounter || 1) + 1;
+        item._seq = state._seqCounter;
+      }
+      if (!item.CRIADO_EM) {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        item.CRIADO_EM = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      }
+      return item;
+    }
+
+    function getLaunchSortKey(item) {
+      const createdTs = item.CRIADO_EM ? Date.parse(String(item.CRIADO_EM).replace(' ', 'T')) : 0;
+      const seq = Number(item._seq || 0);
+      return { createdTs: isNaN(createdTs) ? 0 : createdTs, seq };
+    }
+
+    function compareByLaunchOrderDesc(a, b) {
+      const ka = getLaunchSortKey(a);
+      const kb = getLaunchSortKey(b);
+      if (kb.createdTs !== ka.createdTs) return kb.createdTs - ka.createdTs;
+      return kb.seq - ka.seq;
+    }
+
+    const _origSaveLocalState = saveLocalState;
+    saveLocalState = function() {
+      state.cancelamentos.forEach(stampLaunchOrder);
+      state.descontos.forEach(stampLaunchOrder);
+      _origSaveLocalState();
+    };
+
+    const _origLoadLocalState = loadLocalState;
+    loadLocalState = function() {
+      _origLoadLocalState();
+      state.cancelamentos.forEach(stampLaunchOrder);
+      state.descontos.forEach(stampLaunchOrder);
+    };
+
+    const _origSubmitCancelamento = submitCancelamento;
+    submitCancelamento = async function(e) {
+      await _origSubmitCancelamento(e);
+      if (state.cancelamentos[0]) {
+        stampLaunchOrder(state.cancelamentos[0]);
+        saveLocalState();
+        renderRecentRecords();
+      }
+    };
+
+    const _origSubmitDesconto = submitDesconto;
+    submitDesconto = async function(e) {
+      await _origSubmitDesconto(e);
+      if (state.descontos[0]) {
+        stampLaunchOrder(state.descontos[0]);
+        saveLocalState();
+        renderRecentRecords();
+      }
+    };
+
+    // Sobrescreve renderRecentRecords para ordenar estritamente por ordem de lançamento (CRIADO_EM / _seq)
+    renderRecentRecords = function() {
+      const wrap = document.getElementById('recentRecordsTable');
+      state.cancelamentos.forEach(stampLaunchOrder);
+      state.descontos.forEach(stampLaunchOrder);
+
+      const combined = [
+        ...state.cancelamentos.map(x => ({
+          ...x,
+          _tipo: 'CANCELAMENTO',
+          _vlr: x.VALOR,
+          _desc: `${x.QTD_CANCELADA}x ${x.PRODUTO} (${x.MOTIVO_REAL})`
+        })),
+        ...state.descontos.map(x => ({
+          ...x,
+          _tipo: 'DESCONTO',
+          _vlr: x.VLR_DESCONTO,
+          _desc: `${x.CLIENTE} — Venda ${fmtBRL(x.VLR_VENDA)} (${fmtPct(x.PERCENTUAL)})`
+        }))
+      ].sort(compareByLaunchOrderDesc).slice(0, 12);
+
+      if (!combined.length) {
+        wrap.innerHTML = `<div style="padding:16px; color:var(--muted);">Nenhum lançamento na base ainda.</div>`;
+        return;
+      }
+
+      let html = `<table><thead><tr><th>Lançado em</th><th>Tipo</th><th>Loja</th><th>Data Comanda</th><th>Detalhe</th><th>Valor</th><th>Assinatura</th></tr></thead><tbody>`;
+      combined.forEach(r => {
+        html += `<tr>
+          <td><span class="card-subtitle">${r.CRIADO_EM || '-'}</span></td>
+          <td><span class="badge ${r._tipo === 'CANCELAMENTO' ? 'badge-err' : 'badge-info'}">${r._tipo}</span></td>
+          <td><strong>${r.LOJA}</strong></td>
+          <td>${fmtDateBR(r.DATA)}</td>
+          <td>${r._desc}</td>
+          <td><strong>${fmtBRL(r._vlr)}</strong></td>
+          <td><span class="badge ${(r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA) === 'SIM' ? 'badge-ok' : 'badge-warn'}">${r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO'}</span></td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      wrap.innerHTML = html;
+    };
+
+    // ==================== MAPEAMENTO DE COLUNAS NA IMPORTAÇÃO ====================
+    const TARGET_FIELDS_CANCEL = [
+      { key: 'LOJA', label: 'Loja', aliases: ['LOJA', 'UNIDADE', 'EMPRESA', 'FILIAL'] },
+      { key: 'DATA', label: 'Data *', aliases: ['DATA', 'DT', 'DATA_LANCAMENTO', 'DATA ACESSO'] },
+      { key: 'HORA', label: 'Horário (opcional)', aliases: ['HORA', 'HR', 'HORARIO', 'TIME'] },
+      { key: 'PRODUTO', label: 'Produto / Item *', aliases: ['PRODUTO', 'ITEM', 'ITEM DE CONSUMO', 'DESCRICAO', 'DESCRIÇÃO'] },
+      { key: 'QTD_CANCELADA', label: 'Qtd. Cancelada', aliases: ['QTD', 'QTD_CANCELADA', 'QUANTIDADE', 'QTDE'] },
+      { key: 'VALOR', label: 'Valor (R$)', aliases: ['VALOR', 'VLR', 'PRECO', 'PREÇO', 'TOTAL'] },
+      { key: 'MOTIVO_LANCADO', label: 'Motivo Lançado', aliases: ['MOTIVO', 'MOTIVO_LANCADO', 'TIPO', 'OCORRENCIA'] },
+      { key: 'COMPLEMENTO', label: 'Complemento / Obs', aliases: ['COMPLEMENTO', 'OBS', 'OBSERVACAO', 'OBSERVAÇÃO', 'JUSTIFICATIVA'] },
+      { key: 'ASSINATURA_GERENCIA', label: 'Assinatura Gerência', aliases: ['ASSINATURA', 'ASSINATURA_GERENCIA', 'ASSINADO'] },
+      { key: 'IDENTIFICADO_CORRETAMENTE', label: 'Identificado Corretamente', aliases: ['IDENTIFICADO', 'IDENTIFICADO_CORRETAMENTE'] },
+      { key: 'MOTIVO_REAL', label: 'Motivo Real', aliases: ['MOTIVO_REAL', 'REAL'] }
+    ];
+
+    const TARGET_FIELDS_DESC = [
+      { key: 'LOJA', label: 'Loja', aliases: ['LOJA', 'UNIDADE', 'EMPRESA', 'FILIAL'] },
+      { key: 'DATA', label: 'Data *', aliases: ['DATA', 'DT', 'DATA_LANCAMENTO'] },
+      { key: 'HORA', label: 'Horário (opcional)', aliases: ['HORA', 'HR', 'HORARIO'] },
+      { key: 'VLR_VENDA', label: 'Vlr. Venda (R$)', aliases: ['VLR_VENDA', 'VENDA', 'VALOR_VENDA', 'SUBTOTAL'] },
+      { key: 'VLR_DESCONTO', label: 'Vlr. Desconto (R$)', aliases: ['VLR_DESCONTO', 'DESCONTO', 'VLR_DESC', 'VALOR_DESCONTO'] },
+      { key: 'PERCENTUAL', label: 'Percentual (%)', aliases: ['PERCENTUAL', 'PCT', '%', 'PERC'] },
+      { key: 'VLR_FINAL', label: 'Vlr. Final (R$)', aliases: ['VLR_FINAL', 'FINAL', 'VALOR_FINAL', 'LIQUIDO'] },
+      { key: 'CLIENTE', label: 'Cliente / Tipo Desconto', aliases: ['CLIENTE', 'TIPO_DESCONTO', 'CATEGORIA', 'TIPO'] },
+      { key: 'ASSINADO_GERENCIA', label: 'Assinado Gerência', aliases: ['ASSINADO', 'ASSINADO_GERENCIA', 'ASSINATURA'] },
+      { key: 'OBS', label: 'Obs / Complemento', aliases: ['OBS', 'OBSERVACAO', 'OBSERVAÇÃO', 'COMPLEMENTO'] }
+    ];
+
+    const _origParseSpreadsheetWorkbook = parseSpreadsheetWorkbook;
+    parseSpreadsheetWorkbook = function(wb, forcedKind, fileName) {
+      const sheetEntries = [];
+      wb.SheetNames.forEach(sName => {
+        const ws = wb.Sheets[sName];
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+        if (!matrix || !matrix.length) return;
+
+        let headerRowIdx = 0;
+        let bestScore = -1;
+        for (let r = 0; r < Math.min(matrix.length, 12); r++) {
+          const cells = (matrix[r] || []).map(c => String(c || '').trim().toUpperCase()).filter(Boolean);
+          if (cells.length < 2) continue;
+          const joined = cells.join(' ');
+          let score = cells.length;
+          if (/DATA|PRODUTO|ITEM|MOTIVO|VENDA|DESCONTO|VALOR|LOJA|OBS|COMPLEMENTO/.test(joined)) score += 10;
+          if (score > bestScore) {
+            bestScore = score;
+            headerRowIdx = r;
+          }
+        }
+
+        const rawHeaders = (matrix[headerRowIdx] || []).map((h, idx) => {
+          const t = String(h || '').trim();
+          return t || `COLUNA_${idx + 1}`;
+        });
+        const dataRows = matrix.slice(headerRowIdx + 1).filter(r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''));
+        if (dataRows.length > 0) {
+          sheetEntries.push({
+            sheetName: sName,
+            defaultLoja: normalizeLojaCode(sName) || '',
+            headers: rawHeaders,
+            rows: dataRows
+          });
+        }
+      });
+
+      const isDescFile = forcedKind === 'desconto' || (forcedKind === 'auto' && fileName.includes('desconto'));
+      const kind = isDescFile ? 'desconto' : 'cancelamento';
+
+      state.workbookCache = {
+        fileName,
+        kind,
+        sheets: sheetEntries,
+        activeSheetIndex: 0,
+        mapping: {}
+      };
+
+      const selSheet = document.getElementById('importSheetSelect');
+      selSheet.innerHTML = sheetEntries.map((s, i) => `<option value="${i}">${s.sheetName} (${s.rows.length} linhas)</option>`).join('');
+
+      buildColumnMappingUI();
+      const mappedRows = mapCurrentSheetRows();
+      return { kind, rows: mappedRows };
+    };
+
+    function onImportSheetChange() {
+      if (!state.workbookCache) return;
+      state.workbookCache.activeSheetIndex = Number(document.getElementById('importSheetSelect').value || 0);
+      buildColumnMappingUI();
+      applyColumnMapping();
+    }
+
+    function rematchAndRenderMapper() {
+      if (!state.workbookCache) return;
+      const forcedKind = document.getElementById('importTipoForcado').value;
+      if (forcedKind === 'cancelamento' || forcedKind === 'desconto') {
+        state.workbookCache.kind = forcedKind;
+        state.importKind = forcedKind;
+      }
+      buildColumnMappingUI();
+      applyColumnMapping();
+    }
+
+    function autoMatchColumnIndex(headers, aliases) {
+      const upperHeaders = headers.map(h => String(h || '').trim().toUpperCase());
+      for (const alias of aliases) {
+        const idxExact = upperHeaders.findIndex(h => h === alias);
+        if (idxExact >= 0) return idxExact;
+      }
+      for (const alias of aliases) {
+        const idxIncl = upperHeaders.findIndex(h => h.includes(alias));
+        if (idxIncl >= 0) return idxIncl;
+      }
+      return -1;
+    }
+
+    function buildColumnMappingUI() {
+      const panel = document.getElementById('columnMappingPanel');
+      const grid = document.getElementById('mappingFieldsGrid');
+      if (!state.workbookCache || !state.workbookCache.sheets.length) {
+        panel.style.display = 'none';
+        return;
+      }
+
+      const sheetObj = state.workbookCache.sheets[state.workbookCache.activeSheetIndex] || state.workbookCache.sheets[0];
+      const fields = state.workbookCache.kind === 'desconto' ? TARGET_FIELDS_DESC : TARGET_FIELDS_CANCEL;
+      const currentMap = {};
+
+      grid.innerHTML = fields.map(f => {
+        const guessedIdx = autoMatchColumnIndex(sheetObj.headers, f.aliases);
+        currentMap[f.key] = guessedIdx;
+        const opts = [`<option value="-1">-- Ignorar / Padrão --</option>`]
+          .concat(sheetObj.headers.map((h, i) => `<option value="${i}" ${i === guessedIdx ? 'selected' : ''}>${h}</option>`));
+        return `
+          <div class="field">
+            <label for="map_${f.key}">${f.label}</label>
+            <select id="map_${f.key}" data-target-key="${f.key}">${opts.join('')}</select>
+          </div>
+        `;
+      }).join('');
+
+      state.workbookCache.mapping = currentMap;
+      panel.style.display = 'block';
+    }
+
+    function readMappingFromUI() {
+      const map = {};
+      document.querySelectorAll('#mappingFieldsGrid select[data-target-key]').forEach(sel => {
+        map[sel.dataset.target-key] = Number(sel.value);
+      });
+      if (state.workbookCache) state.workbookCache.mapping = map;
+      return map;
+    }
+
+    function mapCurrentSheetRows() {
+      if (!state.workbookCache || !state.workbookCache.sheets.length) return [];
+      const sheetObj = state.workbookCache.sheets[state.workbookCache.activeSheetIndex] || state.workbookCache.sheets[0];
+      const map = readMappingFromUI();
+      const kind = state.workbookCache.kind;
+      const out = [];
+
+      const getVal = (row, key) => {
+        const idx = map[key];
+        return (idx !== undefined && idx >= 0 && idx < row.length) ? row[idx] : '';
+      };
+
+      sheetObj.rows.forEach(row => {
+        const lojaRaw = getVal(row, 'LOJA');
+        const loja = normalizeLojaCode(lojaRaw) || sheetObj.defaultLoja || 'RV';
+        const dataIso = toIsoDate(getVal(row, 'DATA'));
+        const horaRaw = String(getVal(row, 'HORA') || '').trim();
+        if (!dataIso) return;
+
+        if (kind === 'cancelamento') {
+          const prod = String(getVal(row, 'PRODUTO') || '').trim().toUpperCase();
+          const qtdNum = Number(getVal(row, 'QTD_CANCELADA') || 1);
+          const valNum = parseMoneyBR(getVal(row, 'VALOR'));
+          const motRaw = String(getVal(row, 'MOTIVO_LANCADO') || 'NÃO IDENTIFICADO').trim().toUpperCase();
+          let comp = String(getVal(row, 'COMPLEMENTO') || '').trim();
+          if (horaRaw && !comp.includes(horaRaw)) {
+            comp = comp ? `${comp} | Hora: ${horaRaw}` : `Hora: ${horaRaw}`;
+          }
+          const ass = normalizeSimNao(getVal(row, 'ASSINATURA_GERENCIA'), 'NÃO');
+          const ident = normalizeSimNao(getVal(row, 'IDENTIFICADO_CORRETAMENTE'), 'SIM');
+          const motReal = String(getVal(row, 'MOTIVO_REAL') || (ident === 'SIM' ? motRaw : 'NÃO IDENTIFICADO')).trim().toUpperCase();
+
+          if (!prod && !valNum && !comp) return;
+          out.push({
+            _selected: true,
+            _status: 'NOVO / FALTANTE',
+            _sugestaoNota: `Mapeado (${sheetObj.sheetName})`,
+            LOJA: loja,
+            DATA: dataIso,
+            MOTIVO_LANCADO: motRaw || 'NÃO IDENTIFICADO',
+            COMPLEMENTO: comp,
+            PRODUTO: prod || 'ITEM IMPORTADO',
+            QTD_CANCELADA: isNaN(qtdNum) || qtdNum <= 0 ? 1 : qtdNum,
+            ASSINATURA_GERENCIA: ass,
+            IDENTIFICADO_CORRETAMENTE: ident,
+            MOTIVO_REAL: motReal,
+            VALOR: isNaN(valNum) ? 0 : valNum
+          });
+        } else {
+          const vVenda = parseMoneyBR(getVal(row, 'VLR_VENDA'));
+          const vDesc = parseMoneyBR(getVal(row, 'VLR_DESCONTO'));
+          const pctRaw = Number(String(getVal(row, 'PERCENTUAL') || '').replace(',', '.'));
+          const pctNorm = !isNaN(pctRaw) && pctRaw > 0
+            ? (pctRaw > 1 ? Number((pctRaw / 100).toFixed(4)) : Number(pctRaw.toFixed(4)))
+            : (vVenda > 0 ? Number((vDesc / vVenda).toFixed(4)) : 0);
+          const vFinalRaw = parseMoneyBR(getVal(row, 'VLR_FINAL'));
+          const vFinal = vFinalRaw > 0 ? vFinalRaw : Math.max(0, Number((vVenda - vDesc).toFixed(2)));
+          const cliente = String(getVal(row, 'CLIENTE') || 'NÃO IDENTIFICADO').trim().toUpperCase();
+          const ass = normalizeSimNao(getVal(row, 'ASSINADO_GERENCIA'), 'NÃO');
+          let obs = String(getVal(row, 'OBS') || '').trim();
+          if (horaRaw && !obs.includes(horaRaw)) {
+            obs = obs ? `${obs} | Hora: ${horaRaw}` : `Hora: ${horaRaw}`;
+          }
+
+          if (!vVenda && !vDesc && !obs) return;
+          out.push({
+            _selected: true,
+            _status: 'NOVO / FALTANTE',
+            _sugestaoNota: `Mapeado (${sheetObj.sheetName})`,
+            LOJA: loja,
+            DATA: dataIso,
+            VLR_VENDA: isNaN(vVenda) ? 0 : vVenda,
+            PERCENTUAL: isNaN(pctNorm) ? 0 : pctNorm,
+            VLR_DESCONTO: isNaN(vDesc) ? 0 : vDesc,
+            VLR_FINAL: isNaN(vFinal) ? 0 : vFinal,
+            CLIENTE: cliente,
+            ASSINADO_GERENCIA: ass,
+            OBS: obs
+          });
+        }
+      });
+
+      return out;
+    }
+
+    function applyColumnMapping() {
+      if (!state.workbookCache) return;
+      state.importKind = state.workbookCache.kind;
+      state.importRows = mapCurrentSheetRows();
+      matchAgainstExistingBase();
+      renderImportPreview();
+      showToast(`Mapeamento aplicado: ${state.importRows.length} linha(s) prontas.`);
+    }
+
+    const _origClearImportPreview = clearImportPreview;
+    clearImportPreview = function() {
+      state.workbookCache = null;
+      const panel = document.getElementById('columnMappingPanel');
+      if (panel) panel.style.display = 'none';
+      _origClearImportPreview();
+    };
+
+    // ==================== BOTÃO "ENVIAR OCORRÊNCIA" + IMAGEM + EDIÇÃO ====================
+    function toggleAuditSelect(id, checked) {
+      if (checked) state.selectedAuditIds.add(id);
+      else state.selectedAuditIds.delete(id);
+    }
+
+    function toggleSelectAllAudit(ids, checked) {
+      ids.forEach(id => {
+        if (checked) state.selectedAuditIds.add(id);
+        else state.selectedAuditIds.delete(id);
+      });
+      renderAuditTable();
+    }
+
+    const _origRenderAuditTable = renderAuditTable;
+    renderAuditTable = function() {
+      _origRenderAuditTable();
+      const ds = document.getElementById('aud_dataset').value;
+      const loja = document.getElementById('aud_loja').value;
+      const ass = document.getElementById('aud_assinatura').value;
+      const busca = document.getElementById('aud_busca').value.trim().toUpperCase();
+      const container = document.getElementById('auditTableContainer');
+
+      const list = (ds === 'cancelamentos' ? state.cancelamentos : state.descontos).filter(r => {
+        if (loja !== 'TODAS' && r.LOJA !== loja) return false;
+        const flagAss = r.ASSINATURA_GERENCIA || r.ASSINADO_GERENCIA || 'NÃO';
+        if (ass !== 'TODAS' && flagAss !== ass) return false;
+        if (busca && !JSON.stringify(r).toUpperCase().includes(busca)) return false;
+        return true;
+      });
+
+      if (!list.length) return;
+
+      const visibleIds = list.map(r => r.ID);
+      const allChecked = visibleIds.length > 0 && visibleIds.every(id => state.selectedAuditIds.has(id));
+
+      const ths = container.querySelectorAll('thead tr');
+      if (ths.length) {
+        const thCheck = document.createElement('th');
+        thCheck.className = 'no-print';
+        thCheck.innerHTML = `<input type="checkbox" ${allChecked ? 'checked' : ''} title="Selecionar todos" onchange="toggleSelectAllAudit(${JSON.stringify(visibleIds)}, this.checked)" />`;
+        ths[0].insertBefore(thCheck, ths[0].firstChild);
+      }
+
+      const trs = container.querySelectorAll('tbody tr');
+      trs.forEach((tr, idx) => {
+        const rec = list[idx];
+        if (!rec) return;
+        const tdCheck = document.createElement('td');
+        tdCheck.className = 'no-print';
+        const isChecked = state.selectedAuditIds.has(rec.ID);
+        tdCheck.innerHTML = `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAuditSelect('${rec.ID}', this.checked)" />`;
+        tr.insertBefore(tdCheck, tr.firstChild);
+      });
+    };
+
+    function extractTimeFromRecord(rec) {
+      const textFields = [rec.COMPLEMENTO, rec.OBS, rec.CRIADO_EM].map(v => String(v || ''));
+      for (const txt of textFields) {
+        const mTime = txt.match(/ (\d{2}:\d{2}(?::\d{2})?) /);
+        if (mTime) return mTime[1];
+      }
+      return 'Não informado';
+    }
+
+    function openOccurrenceModal() {
+      const ds = document.getElementById('aud_dataset').value;
+      const source = ds === 'cancelamentos' ? state.cancelamentos : state.descontos;
+      let chosen = source.filter(r => state.selectedAuditIds.has(r.ID));
+
+      if (!chosen.length && source.length > 0) {
+        chosen = [source[0]];
+        showToast('Nenhum item marcado: carregado o 1º registro filtrado para exemplo.');
+      }
+      if (!chosen.length) {
+        showToast('Não há registros disponíveis para gerar ocorrência.');
+        return;
+      }
+
+      state.occurrenceItems = chosen.map(r => ({
+        dataset: ds,
+        id: r.ID,
+        loja: r.LOJA,
+        data: r.DATA,
+        horario: extractTimeFromRecord(r),
+        titulo: ds === 'cancelamentos' ? `${r.QTD_CANCELADA || 1}x ${r.PRODUTO || 'ITEM'}` : `${r.CLIENTE || 'DESCONTO'}`,
+        valorTexto: ds === 'cancelamentos'
+          ? `Valor: ${fmtBRL(r.VALOR)} • Motivo: ${r.MOTIVO_REAL || r.MOTIVO_LANCADO || '-'}`
+          : `Venda: ${fmtBRL(r.VLR_VENDA)} • Desc.: ${fmtBRL(r.VLR_DESCONTO)} (${fmtPct(r.PERCENTUAL)})`,
+        complemento: ds === 'cancelamentos' ? String(r.COMPLEMENTO || '') : String(r.OBS || '')
+      }));
+
+      renderOccurrenceEditorList();
+      regenerateOccurrenceImage();
+      document.getElementById('occurrenceModal').classList.add('open');
+    }
+
+    function closeOccurrenceModal() {
+      document.getElementById('occurrenceModal').classList.remove('open');
+    }
+
+    function renderOccurrenceEditorList() {
+      const box = document.getElementById('occurrenceEditList');
+      box.innerHTML = state.occurrenceItems.map((oc, idx) => `
+        <div style="border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px; background:#FCFBF8;">
+          <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+            <strong>${oc.loja} • ${fmtDateBR(oc.data)} • Hora: ${oc.horario}</strong>
+            <span class="card-subtitle">${oc.titulo} (${oc.valorTexto})</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" value="${oc.complemento.replace(/"/g, '&quot;')}" placeholder="Digite ou ajuste o complemento / justificativa..." oninput="state.occurrenceItems[${idx}].complemento = this.value; regenerateOccurrenceImage();" />
+            <button class="btn btn-primary btn-sm" onclick="saveOccurrenceComplement(${idx})">Salvar Complemento</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveOccurrenceComplement(idx) {
+      const oc = state.occurrenceItems[idx];
+      if (!oc) return;
+      const newComp = oc.complemento.trim();
+
+      if (oc.dataset === 'cancelamentos') {
+        const target = state.cancelamentos.find(x => x.ID === oc.id);
+        if (target) {
+          target.COMPLEMENTO = newComp;
+          await postToSheets({ action: 'updateRecord', dataset: 'cancelamentos', id: oc.id, record: { COMPLEMENTO: newComp } });
+        }
+      } else {
+        const target = state.descontos.find(x => x.ID === oc.id);
+        if (target) {
+          target.OBS = newComp;
+          await postToSheets({ action: 'updateRecord', dataset: 'descontos', id: oc.id, record: { OBS: newComp } });
+        }
+      }
+
+      saveLocalState();
+      renderAuditTable();
+      renderRecentRecords();
+      regenerateOccurrenceImage();
+      showToast('Complemento atualizado.');
+    }
+
+    function regenerateOccurrenceImage() {
+      const items = state.occurrenceItems;
+      if (!items.length) return;
+
+      const cardH = 128;
+      const headerH = 82;
+      const pad = 24;
+      const width = 820;
+      const height = headerH + items.length * cardH + pad * 2;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#FAF8F4';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = '#162E4D';
+      ctx.fillRect(0, 0, width, headerH);
+      ctx.fillStyle = '#C29628';
+      ctx.fillRect(0, headerH - 4, width, 4);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('DE ALÉM-MAR — SOLICITAÇÃO DE JUSTIFICATIVA / COMPLEMENTO', pad, 34);
+      ctx.fillStyle = '#E7D49B';
+      ctx.font = '13px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`Emitido em: ${new Date().toLocaleString('pt-BR')} • Ocorrências: ${items.length}`, pad, 58);
+
+      items.forEach((oc, i) => {
+        const y = headerH + pad + i * cardH;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(pad, y, width - pad * 2, cardH - 12);
+        ctx.strokeStyle = '#C29628';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pad, y, width - pad * 2, cardH - 12);
+
+        ctx.fillStyle = '#162E4D';
+        ctx.font = 'bold 14px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`Loja: ${oc.loja}   |   Data: ${fmtDateBR(oc.data)}   |   Horário: ${oc.horario}`, pad + 14, y + 24);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`${oc.titulo} — ${oc.valorTexto}`.slice(0, 95), pad + 14, y + 48);
+
+        ctx.fillStyle = '#1B2430';
+        ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
+        const compText = oc.complemento ? oc.complemento : '(Sem complemento informado — aguarda justificativa da gerência)';
+        ctx.fillText(`Complemento: ${compText}`.slice(0, 96), pad + 14, y + 76);
+      });
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const img = document.getElementById('occurrenceImgPreview');
+      img.src = dataUrl;
+      img.dataset.dataUrl = dataUrl;
+    }
+
+    function downloadOccurrenceImage() {
+      const img = document.getElementById('occurrenceImgPreview');
+      if (!img.dataset.dataUrl) regenerateOccurrenceImage();
+      const a = document.createElement('a');
+      a.href = img.dataset.dataUrl;
+      a.download = `ocorrencia_alemmar_${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+    }
+
+    async function copyOccurrenceImage() {
+      const img = document.getElementById('occurrenceImgPreview');
+      if (!img.dataset.dataUrl) regenerateOccurrenceImage();
+      try {
+        const res = await fetch(img.dataset.dataUrl);
+        const blob = await res.blob();
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('Imagem copiada para a área de transferência.');
+      } catch (e) {
+        showToast('Não foi possível copiar direto; use "Baixar Imagem (PNG)".');
+      }
     }
 
     initSelects();
